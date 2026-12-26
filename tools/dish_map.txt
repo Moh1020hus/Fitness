@@ -1,0 +1,314 @@
+# Photo model dish names > words that must all be in the USDA food name (shortest name wins).
+# "=" means the exact name. "@150" sets the grams of a medium portion.
+# Dishes with no fair match are left out on purpose: the app then names the dish and asks the person to search.
+Pastrami on rye > =Reuben sandwich
+Roast beef sandwich|French dip|Italian beef|Beef on weck > roast beef sandwich
+Chahan|Fried rice|Yangzhou fried rice|Arroz chaufa|American fried rice|Thai fried rice|Hokkien fried rice|Kimchi fried rice|Omurice > fried rice nfs
+Breakfast burrito > burrito egg
+Burrito|Mission burrito > burrito nfs
+Garlic butter shrimp|Scampi|Shrimp DeJonghe > shrimp scampi
+Fried shrimp|Prawn ball > shrimp fried @120
+Köttbullar|Meatball|Beef ball|Smyrna meatballs|Steamed meatball > =Meatballs, NS as to type of meat, with sauce
+Lasagne > lasagna meat
+Peanut butter and jelly sandwich|Sealed crustless sandwich|"Peanut butter > peanut butter jelly sandwich
+Miso soup > soup miso
+Tempura > shrimp fried @120
+Onigiri|Sushi|Gimbap|Spam musubi|Tekkadon > sushi nfs
+Mutton curry|Rogan josh|Rendang|Nihari|Massaman curry > =Beef curry @240
+Chicken curry|Green curry|Red curry|Phanaeng curry|Chicken karahi|Murgh musallam|Japanese curry > chicken curry
+Butter chicken > chicken curry
+Cheeseburger|Jucy Lucy|Ciabatta Bacon Cheeseburger|Patty melt > cheeseburger nfs
+Hamburger|Tavern sandwich|Buffalo burger|Patty > hamburger nfs
+Veggie burger > veggie burger bun
+Chili burger > cheeseburger nfs
+Apple pie > pie apple
+Cherry pie > pie cherry
+Pumpkin pie > pie pumpkin
+Pecan pie > pie pecan
+Key lime pie > pie key lime
+Blueberry pie > pie blueberry
+Blackberry pie > =Pie, berry
+Rhubarb pie > =Pie, berry
+Sweet potato pie > pie sweet potato
+Cream pie|Banoffee pie|Boston cream pie > pie cream
+Lemon ice box pie|Shaker lemon pie > pie lemon
+Mince pie > =Pie, NFS
+Udon|Yaki udon|Yakisoba|Chow mein|Lo mein|Shanghai fried noodles|Mie kangkung|Chinese noodles|Hot dry noodles|Dandan noodles|Oil noodles > lo mein nfs
+Falafel > falafel @120
+Omelette|Denver sandwich|Oyster omelette|Menemen|Shakshouka > =Egg omelet or scrambled egg, NS as to fat type
+Crème brûlée|Flan|Crème caramel|Pastel de nata|Kaya toast > flan
+French toast > french toast nfs @120
+Salami|Chorizo > salami nfs @40
+Kimchi|Baek-kimchi > kimchi
+Pigs in a blanket|Corn dog|Bagel dog > corn dog
+Spanakopita > spanakopita
+Jambalaya|Dirty rice > jambalaya
+Club sandwich > club sandwich
+Churro > churros
+Hot dog|Chicago-style hot dog|Sonoran hot dog|Michigan hot dog|Cheese dog|Dodger Dog|Half-smoke|Coney Island hot dog|Seattle-style hot dog|Italian hot dog > =Hot dog sandwich, NFS, on white bun
+Chili dog > =Chili hot dog sandwich, on white bun
+Potato salad > =Potato salad, made with mayonnaise @150
+Satay|Yakitori|Kai yang|Kushikatsu|Pincho > =Chicken or turkey with teriyaki @150
+Waffle|Chicken and waffles > waffle nfs
+Pancake|Pannenkoek|Fläskpannkaka|Poffertjes|Ploye > pancakes nfs
+Quiche > =Quiche with meat, poultry or fish
+Borscht > borscht
+Bratwurst|Kielbasa|Sausage|Boerewors|Prinskorv|Debrecener|Merguez|Botifarra|Medisterpølse > bratwurst @120
+Breakfast sausage > pork sausage
+Goulash|Gulyásleves|American goulash|Pörkölt > =Stew, beef
+Beef bourguignon|Brunswick stew|Carbonade flamande|Nikujaga|Oxtail stew|Lapskaus|Estofado|Tajine|Kaldereta > =Stew, beef
+Coq au vin|Chicken paprikash|Yassa > chicken stew
+Ratatouille|Pisto|Caponata|Escalivada > ratatouille
+Cornbread|Johnnycake|Hot water corn bread|Spoonbread > =Cornbread, made from home recipe
+Chow mein sandwich > chow mein chicken
+Roast beef|London broil|Bull roast > =Beef, roast @150
+Peking duck|Zhangcha duck|Duck rice > =Duck, cooked, skin eaten @150
+Fried chicken|Crispy fried chicken|Chicken Maryland|Ayam goreng|Laziji > chicken leg fried
+Chicken fingers|Chicken nugget > chicken nuggets nfs
+Gumbo > gumbo
+Fajita > fajita
+Chicken fried steak|Finger steaks > =Beef, steak, country fried
+Steak Diane|Steak sandwich|Delmonico steak|Carne asada|Bistek|Swiss steak > beef steak nfs
+Salisbury steak > salisbury steak
+Chili con carne|Cincinnati chili > chili nfs
+Reuben sandwich > reuben sandwich
+S'more > =Cookie, graham cracker with chocolate and marshmallow
+Beignet|Doughnut|Berliner|Pączki|Krofne|Boston cream doughnut|Cronut|Oliebol|Maple bacon donut|Fried dough|Funnel cake|Puff Puff > doughnut nfs
+Crêpe|Palatschinke > crepe nfs
+Gyro|Shawarma|Alinazik kebab > gyro sandwich
+Nachos|Carne asada fries > nachos nfs @200
+Couscous > couscous plain cooked
+Frozen yogurt > frozen yogurt nfs
+Injera > injera
+Meatloaf > meat loaf beef
+Banana split > banana split
+Pound cake|Madeleine|Bundt cake|Gugelhupf > cake pound @90
+Nasi lemak|Coconut rice > rice coconut
+Pad thai|Char kway teow|Drunken noodles|Phat si-io|Rat na|Beef chow fun > pad thai
+Idli > idli
+Spätzle|Halušky > noodles cooked
+Carbonara|Chicken Tetrazzini|Tetrazzini > pasta cream sauce
+Macaroni and cheese > =Macaroni or noodles with cheese
+Macaroni salad|Pasta salad > pasta salad
+Dumpling|Jiaozi|Mandu-guk|Har gow|Shumai|Xiaolongbao|Manti|Khinkali|Wonton|Dim sum|Momo > =Wonton, dumpling or pot sticker, steamed @150
+Pierogi|Vareniki > pierogi @200
+Huevos rancheros > huevos rancheros
+Eggs Benedict|Eggs Neptune|Eggs Sardou > eggs benedict
+Breakfast sandwich > egg sandwich biscuit
+Gyūdon|Bulgogi|Galbi-jjim|Yakiniku|Jingisukan > =Steak teriyaki
+Bibimbap > bibimbap
+Mashed potato|Colcannon|Stamppot|Champ > potato mashed nfs
+Baked potato > potato baked nfs
+Potato skins > potato skins
+Potato wedges|Home fries|Potatoes O'Brien > potato home fries nfs
+Cheese fries > french fries cheese
+Rösti > hash brown nfs
+Quesadilla > quesadilla cheese @150
+Congee|Zosui > congee
+Chocolate brownie|Blondie > =Cookie, brownie, NS as to icing
+Mapo doufu|Agedashi dōfu|Tahu goreng|Stinky tofu > =Tofu and vegetables excluding carrots, broccoli, and dark-green leafy; no potatoes, with soy-based sauce
+Chicago-style pizza|Detroit-style pizza > =Pizza, cheese, from restaurant or fast food, thick crust
+New York-style pizza|Neapolitan pizza|New Haven-style pizza|California-style pizza|St. Louis-style pizza|Manakish|Flammekueche|Lahoh > =Pizza, cheese, from restaurant or fast food, medium crust
+Pizza bagel > =Pizza, cheese, from restaurant or fast food, medium crust
+Cuban sandwich > cuban sandwich
+Cheesecake > =Cheesecake, plain
+Samosa|Kachori > samosa
+Devil's food cake|German chocolate cake|Sachertorte|Kladdkaka|Black Forest gateau|Petit gâteau|Swiss roll > =Cake or cupcake, chocolate with chocolate icing, bakery @130
+Red velvet cake > cake red velvet @130
+Angel food cake > cake angel food
+Carrot cake > cake carrot
+Apple cake > cake apple @130
+Coconut cake > cake coconut @130
+Tres leches cake > cake tres leches
+Ice cream cake > ice cream cake @120
+Cupcake > cupcake nfs @90
+Fruitcake|Panettone > cake fruit
+Shortcake > strawberry shortcake
+Shashlik|Souvlaki|Kebab|Cherry kebab > shish kabob
+Shish taouk|Jujeh kabab|Chicken 65 > chicken grilled
+Kofta|Shami kebab|Ćevapi|Mititei|Pljeskavica > =Meatballs, NS as to type of meat, with sauce
+Fried plantain|Alloco > =Plantain, cooked with oil
+Stuffed peppers|Punjena paprika > =Stuffed pepper, with rice and meat
+Cabbage roll|Gołąbki|Sarma > stuffed cabbage
+Pilaf|Spanish rice|Charleston red rice|Jollof rice|Thieboudienne > spanish rice
+Sambar|Dal bhat|Dal makhani|Misal|Usal > lentil curry
+Rajma|Lobio > =Lentil curry
+Chole bhature|Chana masala|Ghugni > =Lentil curry
+Century egg|Tea egg|Soy egg > egg whole boiled
+Deviled egg > egg deviled
+Beef noodle soup|Boat noodles|Bún bò Huế > =Soup, pho, with meat @450
+Pho > soup pho
+Ramen|Champon|Lamian|Kal-guksu|Hōtō|Okinawa soba|Wonton noodles|Yi mein > soup ramen
+White rice > =Rice, white, cooked, NS as to fat
+Steamed clams|Clams casino > clams steamed
+Fish slice|Fried fish > =Fish, NS as to type, fried
+Fish and chips > =Fish, NS as to type, fried
+Siu yuk|Char siu|Suckling pig|Lechazo|Schweinshaxe|Kakuni|Red braised pork belly > =Pork, roast @150
+White cut chicken|Soy sauce chicken|Cornish game hen|Hainanese chicken rice > =Chicken wing, rotisserie @150
+Fudge > fudge
+Liver and onions|Calf's liver and bacon > liver beef
+Moussaka > =Eggplant parmesan casserole, regular @250
+Clam chowder|Chowder > =Soup, New England clam chowder
+French onion soup > soup onion
+Tandoori chicken|Churrasco|Ayam bakar > =Chicken fillet, grilled @150
+Gazpacho|Salmorejo > gazpacho
+Prosciutto|Jamón serrano|Jamón|Jamón ibérico|Prosciutto di Norcia > prosciutto
+Bouillabaisse|Cioppino|Fisherman's soup > bouillabaisse
+Grits > grits nfs
+Shaved ice|Shave ice|Kakigōri|Ais kacang > snow cone
+Sundae|Knickerbocker glory|Pie à la Mode > ice cream sundae nfs
+Tuna fish sandwich > =Tuna salad sandwich wrap
+Bologna sandwich > bologna sandwich
+Bologna sausage|Mortadella|Lebanon bologna > =Bologna
+Pâté|Liver pâté > pate
+Chicken sandwich|Hot chicken|Double Down > chicken fillet sandwich
+Ham and cheese sandwich|Monte Cristo sandwich|Hot Brown > ham cheese sandwich
+Cheese sandwich|Melt sandwich|Cheese dream > grilled cheese sandwich
+BLT > bacon lettuce tomato sandwich
+Sandwich > sandwich nfs
+Rice pudding|Kheer|Risalamande|Teurgoule > rice pudding
+Dolma > stuffed grape leaves @120
+Pozole > pozole
+Pakora|Bhaji|Haggis pakora > pakora
+Mantou|Bánh bao|Baozi|Cha siu bao|Nikuman > =Bao bun
+Coleslaw > coleslaw
+Beef Stroganoff|Sausage Stroganoff > beef stroganoff
+Panna cotta|Chocolate pudding|Mango pudding|Tapioca pudding|Bavarian cream > pudding nfs
+Banana pudding > banana pudding
+Bread pudding|Capirotada > bread pudding
+Aloo gobi|Dum Aloo > =Vegetable curry
+Tuna casserole > tuna noodle casserole
+Sloppy joe > =Sloppy joe sandwich, on white bun
+Cinnamon roll|Chelsea bun > cinnamon bun
+Greek salad|Fattoush|Dakos > greek salad
+Garden salad > lettuce salad assorted
+Cobb salad > cobb salad
+Caesar salad > caesar salad
+Caprese salad > =Mozzarella cheese, tomato, and basil, with oil and vinegar dressing
+Waldorf salad > apple salad
+Raita|Tzatziki|Cacık > tzatziki
+Tabbouleh > tabbouleh
+Chile relleno > chile relleno
+Croquette|Korokke > croquette
+Onion ring > =Fried onion rings
+Fried ice cream|Parfait > ice cream nfs
+Smoked meat|Burnt ends > =Beef, brisket @150
+Pain au chocolat > croissant chocolate
+Kouign-amann|Pastry|Bear claw|Danish > =Danish pastry, plain or spice
+Cobbler|Apple crisp|Brown Betty|Apple dumpling > crisp apple
+Apple strudel|Strudel > strudel
+Hummus > hummus
+Baba ghanoush|Eggplant Salad > eggplant dip
+Orange chicken|Sesame chicken > orange chicken
+Kung Pao chicken > kung pao chicken
+Sweet and sour pork > sweet sour pork
+Moo shu pork > moo shu pork
+Minestrone > minestrone
+Tomato soup > =Soup, tomato
+Pea soup > soup split pea
+Lentil soup|Ezogelin soup > soup lentil
+Egg drop soup > soup egg drop
+Caldo de pollo|Samgye-tang > =Soup, chicken
+Cabbage soup|Shchi > =Soup, vegetable
+Scotch broth > soup beef
+Chimichanga > chimichanga
+Taquito > taquito
+Taco|Al pastor|Barbacoa|Birria|Carnitas|Gringas > taco nfs
+Tostada|Tlayuda|Sope|Huarache|Tlacoyo|Memela > =Taco, NFS
+Tamale|Corunda > tamale nfs
+Enchilada|Entomatada > enchilada nfs
+Gordita|Chalupa > gordita
+Chilaquiles > chilaquiles
+Elote > =Corn, creamed
+Pupusa > pupusa
+Arepa > arepa
+Philippine adobo > =Adobo, with rice
+Lumpia|Chả giò|Popiah > =Egg roll, with beef and/or pork
+Pot pie|Chicken pot pie|Scotch pie > pot pie chicken
+Shepherd's pie|Cottage pie|Minced beef and potato > shepherd
+Spaghetti|Spaghetti aglio e olio|Garganelli > =Pasta with tomato-based sauce, restaurant
+Pastitsio|American chop suey|Johnny Marzetti > =Pasta with tomato-based sauce and meat, restaurant
+Toasted ravioli|Ravioli > ravioli meat
+Gnocchi|Schupfnudel|Kopytka > gnocchi @200
+Parmigiana > eggplant parmesan
+Chicken parmigiana > chicken parmigiana
+Cordon bleu > chicken cordon bleu
+Pierogi > pierogi @200
+Baklava|Şöbiyet|Azerbaijani pakhlava > baklava
+Éclair|Profiterole > cream puff
+Macaron > macaroon
+Meringue > meringue
+Tart|Bakewell tart|Linzer torte > tart
+Trifle|Tiramisu > tiramisu
+Rice Krispies Treats > =Cookie, marshmallow, with rice cereal, no bake
+Caramel > candy caramel @20
+Chocolate chip cookie > =Cookie, chocolate chip
+Peanut butter cookie > cookie peanut butter
+Butter cookie|Speculaas|Krumkake|Black and white cookie > =Cookie, sugar wafer
+Snickerdoodle > cookie sugar
+Marie biscuit > cookie nfs
+Fortune cookie > cookie fortune
+Protein bar > nutrition bar protein @60
+Poppyseed muffin > muffin nfs
+Funeral potatoes|Gratin dauphinois|Potatoes au gratin|Tartiflette > potato scalloped
+French fries > french fries nfs
+Creamed corn > =Corn, creamed
+Red beans and rice|Waakye|Hoppin' John > beans rice
+Boston baked beans|Pork and beans|Cowboy beans > baked beans
+Frijoles charros > beans pinto
+Feijoada|Cassoulet|Fabada asturiana > bean pork
+Green bean casserole > green bean casserole
+Stir-fried tomato and scrambled eggs|Creamed eggs on toast > =Egg omelet or scrambled egg, NS as to fat type
+Crab cake|Deviled crab > crab cake
+Chilli crab|Black pepper crab > =Crab
+Unagi > eel
+Ceviche|Aguachile > ceviche
+Gravlax|Rakfisk|Kipper > salmon smoked
+Lobster Newberg > lobster
+Oysters Rockefeller|Rolled oyster > oysters
+Octopus|Squid > octopus @120
+"Bacon > =Bacon, NS as to type of meat, cooked
+Buffalo wing|Swiss wing > chicken wing
+Biscuits and gravy > biscuit gravy
+Wrap > wrap sandwich
+Paella|Arroz con pollo > paella
+Hyderabadi biryani|Biryani|Mandi|Majboos|Maqluba|Thalassery biryani > biryani
+Palak paneer|Shahi paneer > palak paneer
+Paneer tikka > palak paneer
+Puri|Luchi|Bhakri|Khakhra > bread puri
+Aloo paratha|Mughlai paratha|Thalipeeth > paratha
+Naan > naan
+Dosa > dosa
+Ful medames|Shahan ful > fava beans
+Tahini > tahini
+Rye bread > bread rye
+Challah|Brioche > bread egg
+Pandesal|Parker House roll > roll white soft
+Granola bar > granola bar nfs
+Steak tartare > steak tartare
+Lutefisk|Bacalhau > =Fish, cod, NFS
+Japchae|Mi krop > noodles vegetables
+Bruschetta > bruschetta
+Mozzarella sticks > =Mozzarella sticks, breaded, baked, or fried
+Raclette|Fondue > cheese fondue
+Pickled cucumber > pickles nfs
+Pico de gallo > salsa pico de gallo
+Yule log > =Cake or cupcake, chocolate with chocolate icing, bakery @130
+Tuna pot > tuna noodle casserole
+Chocolate-covered bacon > =Bacon, NS as to type of meat, cooked
+Croissant > =Croissant
+Hushpuppy > hush puppy
+Fried eggplant > eggplant fried
+Curry bread > doughnut nfs
+Soufflé > souffle
+Chicken à la King > chicken cream sauce
+Biangbiang noodles|Zhajiangmian > =Pasta with tomato-based sauce and meat, restaurant
+Oatmeal > oatmeal nfs
+
+Beef curry|Rendang > =Beef curry
+Machher Jhol|Fish head curry|Asam pedas > =Fish curry
+Miso soup > soup miso
+Swiss steak > beef steak nfs
+Tuna fish sandwich > =Tuna salad sandwich wrap
+Baozi > =Bao bun
+Pepperoni > =Pizza with pepperoni, from restaurant or fast food, medium crust
