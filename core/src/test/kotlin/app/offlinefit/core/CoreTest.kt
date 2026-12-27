@@ -234,3 +234,51 @@ class RealReadingTest {
     }
     @Test fun usLabel() { val r = parse("label_us"); check(r.perServing, 230.0, 3.0, 37.0, 8.0, 1.0, 12.0); assertTrue(r.solid) }
 }
+
+class NewFeaturesTest {
+    private val products = ProductList(java.nio.ByteBuffer.wrap(java.io.File("../app/src/main/assets/products.bin").readBytes()))
+    private fun workout(day: Long, min: Int) = Workout(day, "x", listOf(ExerciseLog("bench", listOf(SetLog(8, 60.0)))), min)
+
+    @Test fun barcodes() {
+        val nutella = products.find("4008400401621")!!; assertEquals(539.0, nutella.per100.kcal); assertEquals(30.9, nutella.per100.fat); assertTrue(nutella.portions.isNotEmpty())
+        assertEquals("b-4000417025005", products.find("4000417025005")!!.id); assertEquals(372.0, products.find("20003166")!!.per100.kcal)
+        assertNull(products.find("4008400401622")); assertNull(products.find("abc")); assertNull(products.find("0000000000000")); assertNull(products.find("99999999999999"))
+        assertTrue(ProductList.valid("4008400401621")); assertFalse(ProductList.valid("4008400401622")); assertTrue(ProductList.valid("20003166"))
+        assertEquals(ProductList.idOf("012345678905"), ProductList.idOf("0012345678905"))
+    }
+    @Test fun productSearch() {
+        val t = System.nanoTime(); val r = products.search("skyr natur"); println("search ${(System.nanoTime() - t) / 1_000_000} ms ${r.take(4).map { it.name }}")
+        assertTrue(r.size > 5 && r.all { "skyr" in it.name.lowercase() }); assertTrue(products.search("a").isEmpty()); assertTrue(products.search("Müsli").isNotEmpty()); assertTrue(products.search("skyr") { true }.isEmpty())
+    }
+    @Test fun steps() {
+        val h = 3_600_000L; val d = 24 * h
+        var m = MoveLog().counted(5000, 10 * d + 8 * h, 10, 10 * d); assertEquals(0, m[10].steps)
+        m = m.counted(6000, 10 * d + 9 * h, 10, 10 * d); assertEquals(1000, m[10].steps)
+        m = m.counted(300, 10 * d + 21 * h, 10, 10 * d); assertEquals(1300, m[10].steps)
+        m = m.counted(900, 11 * d + 3 * h, 11, 11 * d); assertEquals(1600, m[10].steps); assertEquals(300, m[11].steps)
+        m = m.shared(11, 4000, 3.1, 210); assertEquals(4000, m[11].steps); assertEquals(m, MoveLog.fromJson(m.toJson()))
+        assertEquals(0, Burned.bySteps(1500, 80.0)); assertEquals(365, Burned.bySteps(10000, 80.0)); assertEquals(240, Burned.byWorkout(workout(11, 60), 80.0)); assertEquals(454, Burned.on(11, DayMoves(shared = 6700, activeKcal = 210), listOf(workout(11, 60)), 80.0))
+        val p = Profile(Sex.MALE, 1996, 180.0, 80.0, Activity.MODERATE, Goal.MAINTAIN); assertTrue(Planner.plan(p, 2026, 0).targetKcal < Planner.plan(p, 2026).targetKcal); assertEquals(300, Planner.plan(p, 2026, 300).maintenanceKcal - Planner.plan(p, 2026, 0).maintenanceKcal)
+    }
+    @Test fun reminders() {
+        fun at(day: Int, h: Int, m: Int = 0) = java.time.LocalDateTime.of(2026, 12, day, h, m) // 28 December 2026 is a Monday
+        assertNull(Reminders.next(Reminder.defaults, at(28, 9)))
+        val on = Reminder.defaults.map { it.copy(on = true) }
+        assertEquals(at(28, 7, 30), Reminders.next(on, at(28, 5))); assertEquals(at(28, 12, 0), Reminders.next(on, at(28, 10))); assertEquals(at(29, 8), Reminders.next(on, at(28, 20)))
+        assertEquals(java.time.LocalDateTime.of(2027, 1, 4, 7, 30), Reminders.next(on.filter { it.kind == ReminderKind.WEIGH_IN }, at(28, 7, 30)))
+        val d = AppData(reminders = on); val day = at(28, 0).toLocalDate().toEpochDay()
+        assertEquals(listOf(ReminderKind.TRAINING, ReminderKind.WATER), Reminders.due(d, at(28, 18, 2)).map { it.kind }.sorted().reversed()); assertTrue(Reminders.due(d.copy(water = mapOf(day to 2500), workouts = listOf(workout(day, 30))), at(28, 18)).isEmpty())
+    }
+    @Test fun savedMealsAndOldData() {
+        val m = SavedMeal(1, "Pasta", listOf(MealItem(Food("a", "a", Nutrients(100.0, 10.0)), 200.0), MealItem(Food("b", "b", Nutrients(50.0)), 100.0)), 2.0); assertEquals(125.0, m.perServing.kcal); assertEquals(10.0, m.perServing.protein)
+        val d = AppData(savedMeals = listOf(m), water = mapOf(5L to 250)); assertEquals(d, AppData.fromJson(d.toJson())); assertEquals(Look.DARK, AppData.fromJson("{\"version\":2}").look)
+    }
+    @Test fun figuresStandOnTheFloor() {
+        val moves = Move.load(java.io.File("../app/src/main/assets/moves.txt").readLines().asSequence())
+        val sunk = ExerciseLibrary.all.mapNotNull { e ->
+            val m = moves.getValue(e.id)
+            if (m.view == View.TOP) null else (0..m.span * 8).minOf { i -> m.at(i / 8.0).let { b -> (b.knees + b.ankles + b.hands + b.elbows + b.head + b.hip).minOf { it.y } } }.takeIf { it < -2 }?.let { "${e.id} %.1f".format(it) }
+        }
+        assertEquals(emptyList<String>(), sunk)
+    }
+}

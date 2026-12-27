@@ -66,11 +66,12 @@ object Planner {
     fun bmr(sex: Sex, age: Int, heightCm: Double, weightKg: Double) =
         10 * weightKg + 6.25 * heightCm - 5 * age + if (sex == Sex.MALE) 5 else -161
 
-    fun plan(p: Profile, currentYear: Int): WeightPlan {
+    /** [moved] is what steps and workouts of the day burned, when that should replace the general activity level. */
+    fun plan(p: Profile, currentYear: Int, moved: Int? = null): WeightPlan {
         val age = currentYear - p.birthYear
         val bmi = bmi(p.weightKg, p.heightCm)
         val bmr = bmr(p.sex, age, p.heightCm, p.weightKg)
-        val maintenance = bmr * p.activity.factor + p.kcalAdjustment
+        val maintenance = (if (moved != null) bmr * Activity.SEDENTARY.factor + moved else bmr * p.activity.factor) + p.kcalAdjustment
         val notes = mutableListOf<String>()
 
         var goal = p.goal

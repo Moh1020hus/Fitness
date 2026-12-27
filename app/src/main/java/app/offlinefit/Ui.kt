@@ -17,6 +17,8 @@ import androidx.compose.foundation.text.BasicTextField
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.ArrowBackIosNew
 import androidx.compose.material.icons.rounded.Cancel
@@ -49,6 +51,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.toggleableState
 import androidx.compose.ui.text.ExperimentalTextApi
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.Font
@@ -68,48 +71,54 @@ import app.offlinefit.core.plainArabic
 import app.offlinefit.core.t
 import java.util.Locale
 
-// Look. Grey page, white rounded groups, one green accent, large titles. Values follow Apple's published system colours.
+// Look: dark page, slightly lighter cards, two rings in teal and blue, large thin numbers.
 
 data class Palette(
     val page: Color, val card: Color, val fill: Color, val text: Color, val soft: Color, val line: Color, val accent: Color, val onAccent: Color,
-    val energy: Color, val protein: Color, val carbs: Color, val fat: Color, val red: Color, val orange: Color, val bar: Color, val dark: Boolean,
-)
-private val LightPalette = Palette(
-    page = Color(0xFFF2F2F7), card = Color.White, fill = Color(0xFFE9E9EE), text = Color(0xFF000000), soft = Color(0xFF6A6A70), line = Color(0xFFD9D9DE),
-    accent = Color(0xFF0B8043), onAccent = Color.White, energy = Color(0xFF34C759), protein = Color(0xFFFF2D55), carbs = Color(0xFF007AFF), fat = Color(0xFFFF9500),
-    red = Color(0xFFD70015), orange = Color(0xFFB25000), bar = Color(0xFFF9F9FB), dark = false,
+    val energy: Color, val steps: Color, val protein: Color, val carbs: Color, val fat: Color, val red: Color, val orange: Color, val bar: Color,
+    val energyTrack: Color, val stepsTrack: Color, val dark: Boolean,
 )
 private val DarkPalette = Palette(
-    page = Color.Black, card = Color(0xFF1C1C1E), fill = Color(0xFF2C2C2E), text = Color.White, soft = Color(0xFF9A9AA1), line = Color(0xFF38383A),
-    accent = Color(0xFF30D158), onAccent = Color(0xFF00290C), energy = Color(0xFF30D158), protein = Color(0xFFFF375F), carbs = Color(0xFF0A84FF), fat = Color(0xFFFF9F0A),
-    red = Color(0xFFFF6961), orange = Color(0xFFFFB340), bar = Color(0xFF121214), dark = true,
+    page = Color(0xFF202125), card = Color(0xFF2A2B2F), fill = Color(0xFF35363A), text = Color(0xFFE9EAEE), soft = Color(0xFF9BA0A4), line = Color(0xFF3C4043),
+    accent = Color(0xFF94B3F3), onAccent = Color(0xFF202125), energy = Color(0xFF65D9B2), steps = Color(0xFF729CF0), protein = Color(0xFFF6AEA9), carbs = Color(0xFF94B3F3), fat = Color(0xFFFDD663),
+    red = Color(0xFFF28B82), orange = Color(0xFFFDD663), bar = Color(0xFF2F3034), energyTrack = Color(0xFF233937), stepsTrack = Color(0xFF2C3240), dark = true,
 )
-val LocalPalette = staticCompositionLocalOf { LightPalette }
+private val LightPalette = Palette(
+    page = Color(0xFFF8F9FA), card = Color.White, fill = Color(0xFFE8EAED), text = Color(0xFF202124), soft = Color(0xFF5F6368), line = Color(0xFFDADCE0),
+    accent = Color(0xFF1A66D6), onAccent = Color.White, energy = Color(0xFF00856F), steps = Color(0xFF3B78E7), protein = Color(0xFFC5221F), carbs = Color(0xFF1A73E8), fat = Color(0xFFB06000),
+    red = Color(0xFFC5221F), orange = Color(0xFFB06000), bar = Color.White, energyTrack = Color(0xFFD5EFE9), stepsTrack = Color(0xFFDDE7FB), dark = false,
+)
+val LocalPalette = staticCompositionLocalOf { DarkPalette }
 val pal @Composable get() = LocalPalette.current
 
 @OptIn(ExperimentalTextApi::class)
-private val Inter = FontFamily(listOf(400, 500, 600, 700, 800).map { Font(R.font.inter, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) })
+private fun variable(file: Int, vararg weights: Int) = FontFamily(weights.map { Font(file, FontWeight(it), variationSettings = FontVariation.Settings(FontVariation.weight(it))) })
+/** Rounded letters for titles and numbers, plain ones for text. */
+private val Heading = variable(R.font.title, 400, 500, 600, 700)
+private val Body = variable(R.font.text, 400, 500, 600, 700)
 
 /** Has Arabic and Latin letters drawn to match. */
 private val Plex = FontFamily(Font(R.font.plex_arabic_regular, FontWeight.Normal), Font(R.font.plex_arabic_medium, FontWeight.Medium), Font(R.font.plex_arabic_semibold, FontWeight.SemiBold), Font(R.font.plex_arabic_bold, FontWeight.Bold))
 
 object Type {
-    private fun s(size: Int, line: Int, w: FontWeight, track: Double = 0.0) = TextStyle(
-        // Arabic letters join, so they must not be moved closer together.
-        fontFamily = if (Lang.arabic) Plex else Inter, fontSize = size.sp, lineHeight = line.sp, fontWeight = w, letterSpacing = if (Lang.arabic) 0.em else track.em,
+    private fun s(size: Int, line: Int, w: FontWeight, title: Boolean, track: Double = 0.0) = TextStyle(
+        // Arabic letters join, so they must not be moved apart or together.
+        fontFamily = if (Lang.arabic) Plex else if (title) Heading else Body, fontSize = size.sp, lineHeight = line.sp, fontWeight = w, letterSpacing = if (Lang.arabic) 0.em else track.em,
     )
-    val large get() = s(33, 41, FontWeight.Bold, -0.022)
-    val title get() = s(22, 28, FontWeight.Bold, -0.018)
-    val head get() = s(17, 23, FontWeight.SemiBold, -0.012)
-    val body get() = s(17, 23, FontWeight.Normal, -0.012)
-    val sub get() = s(15, 21, FontWeight.Normal, -0.008)
-    val note get() = s(13, 18, FontWeight.Normal)
-    val tiny get() = s(11, 14, FontWeight.Medium)
-    val number get() = s(33, 39, FontWeight.Bold, -0.022).copy(fontFeatureSettings = "tnum")
+    val huge get() = s(54, 58, FontWeight.Normal, true, -0.03)
+    val large get() = s(36, 44, FontWeight.Medium, true, -0.02)
+    val title get() = s(22, 28, FontWeight.Medium, true, -0.01)
+    val head get() = s(18, 24, FontWeight.Medium, true, -0.005)
+    val body get() = s(16, 23, FontWeight.Medium, false, 0.01)
+    val sub get() = s(15, 22, FontWeight.Medium, false, 0.015)
+    val note get() = s(13, 18, FontWeight.SemiBold, false, 0.025)
+    val tiny get() = s(12, 15, FontWeight.Medium, false, 0.01)
+    val section get() = s(16, 22, FontWeight.Medium, true, 0.0)
+    val number get() = s(27, 32, FontWeight.Normal, true, -0.02).copy(fontFeatureSettings = "tnum")
 }
 
 @Composable
-fun FitTheme(arabic: Boolean, dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) {
+fun FitTheme(arabic: Boolean, dark: Boolean = true, content: @Composable () -> Unit) {
     val p = if (dark) DarkPalette else LightPalette
     val scheme = (if (dark) darkColorScheme() else lightColorScheme()).copy(
         primary = p.accent, onPrimary = p.onAccent, background = p.page, surface = p.page, onSurface = p.text, onBackground = p.text, onSurfaceVariant = p.soft,
@@ -137,38 +146,52 @@ fun Modifier.press(enabled: Boolean = true, role: Role = Role.Button, shrink: Bo
 }
 
 /**
- * A page with a large title that shrinks into the bar when scrolled.
- * [bottom] stays above the page, for a main button.
+ * A page. Main pages have a large title that scrolls away; pages opened from them have a back arrow and a small title that stays.
+ * [bottom] stays above the page, for a main button. [end] is free space under the last card, for the round plus button.
  */
 @Composable
 fun Page(
-    title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}, bottom: (@Composable () -> Unit)? = null, above: String? = null,
+    title: String, onBack: (() -> Unit)? = null, actions: @Composable RowScope.() -> Unit = {}, bottom: (@Composable () -> Unit)? = null, above: String? = null, end: Dp = 24.dp,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    val scroll = rememberScrollState()
-    val limit = with(LocalDensity.current) { 44.dp.toPx() }
-    val collapsed by remember { derivedStateOf { scroll.value > limit } }
-    Box(Modifier.fillMaxSize().background(pal.page)) {
-        Column(
-            Modifier.fillMaxSize().verticalScroll(scroll).statusBarsPadding().padding(top = 52.dp, bottom = if (bottom == null) 24.dp else 110.dp).padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp),
-        ) {
-            Column(Modifier.padding(horizontal = 4.dp)) {
-                above?.let { Soft(it, style = Type.note.copy(fontWeight = FontWeight.SemiBold)) }
-                Text(title, style = Type.large)
-            }
+    Column(Modifier.fillMaxSize().background(pal.page)) {
+        Row(Modifier.fillMaxWidth().statusBarsPadding().height(56.dp).padding(horizontal = 6.dp), verticalAlignment = Alignment.CenterVertically) {
+            if (onBack != null) {
+                PlainButton(Icons.AutoMirrored.Rounded.ArrowBack, t("Back", "رجوع"), onClick = onBack)
+                Column(Modifier.weight(1f).padding(horizontal = 6.dp)) { Text(title, style = Type.title, maxLines = 1, overflow = TextOverflow.Ellipsis); above?.let { Soft(it, style = Type.note, maxLines = 1) } }
+            } else Spacer(Modifier.weight(1f))
+            actions()
+        }
+        Column(Modifier.weight(1f).fillMaxWidth().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp).padding(top = 4.dp, bottom = end), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            if (onBack == null && title.isNotEmpty()) Column(Modifier.padding(horizontal = 8.dp).padding(bottom = 6.dp)) { above?.let { Soft(it, style = Type.note) }; Text(title, style = Type.large) }
             content()
         }
-        val shade by animateColorAsState(if (collapsed) pal.bar else pal.page.copy(alpha = 0f), label = "bar")
-        val line by animateColorAsState(if (collapsed) pal.line else Color.Transparent, label = "line")
-        Box(Modifier.fillMaxWidth().background(shade).drawBehind { drawLine(line, Offset(0f, size.height), Offset(size.width, size.height), 1f) }.statusBarsPadding().height(48.dp).padding(horizontal = 8.dp)) {
-            if (onBack != null) RoundButton(Icons.Rounded.ArrowBackIosNew, t("Back", "رجوع"), Modifier.align(Alignment.CenterStart), mirror = true, onClick = onBack)
-            AnimatedVisibility(collapsed, Modifier.align(Alignment.Center).padding(horizontal = 96.dp), enter = fadeIn(), exit = fadeOut()) { Text(title, style = Type.head, maxLines = 1, overflow = TextOverflow.Ellipsis) }
-            Row(Modifier.align(Alignment.CenterEnd), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp), content = actions)
-        }
-        if (bottom != null) Box(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(pal.bar).padding(16.dp)) { bottom() }
+        if (bottom != null) Box(Modifier.fillMaxWidth().background(pal.bar).navigationBarsPadding().padding(horizontal = 16.dp, vertical = 12.dp)) { bottom() }
+        else if (onBack != null) Spacer(Modifier.navigationBarsPadding())
     }
 }
+
+/** An icon without a background, as in the top bar. */
+@Composable
+fun PlainButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, tint: Color = pal.text, size: Dp = 24.dp, onClick: () -> Unit) =
+    Box(modifier.size(48.dp).press(onClick = onClick).semantics { contentDescription = label }, Alignment.Center) { Icon(icon, null, Modifier.size(size), tint = tint) }
+
+/** Small heading between cards. */
+@Composable fun Section(text: String, modifier: Modifier = Modifier) = Text(text.uppercase(Locale.ROOT), modifier.padding(horizontal = 8.dp).padding(top = 4.dp), style = Type.section)
+
+/** The card of the home page: title, line below it, and small buttons in the corner. */
+@Composable
+fun FitCard(title: String, sub: String? = null, modifier: Modifier = Modifier, onOpen: (() -> Unit)? = null, onAdd: (() -> Unit)? = null, addLabel: String = "", onHide: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
+    Column(modifier.fillMaxWidth().then(if (onOpen != null) Modifier.press(shrink = false, onClick = onOpen) else Modifier).clip(CardShape).background(pal.card).padding(bottom = 18.dp)) {
+        Row(Modifier.padding(start = 16.dp, end = 4.dp, top = 8.dp)) {
+            Column(Modifier.weight(1f).padding(top = 10.dp)) { Text(title, style = Type.head.copy(fontSize = 19.sp)); sub?.let { Soft(it, Modifier.padding(top = 4.dp), Type.note.copy(fontSize = 14.sp)) } }
+            onAdd?.let { PlainButton(Icons.Rounded.Add, addLabel, onClick = it) }
+            if (onOpen != null) Box(Modifier.size(44.dp, 48.dp), Alignment.Center) { Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(26.dp), tint = pal.text) }
+            onHide?.let { PlainButton(Icons.Rounded.Close, t("Hide: $title", "إخفاء: $title"), size = 20.dp, onClick = it) }
+        }
+        Column(Modifier.padding(horizontal = 16.dp).padding(top = 14.dp), Arrangement.spacedBy(14.dp), content = content)
+    }
+private val CardShape = RoundedCornerShape(12.dp)
 
 @Composable
 fun RoundButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, mirror: Boolean = false, tint: Color = pal.accent, back: Color = pal.fill, size: Dp = 34.dp, onClick: () -> Unit) {
@@ -186,7 +209,7 @@ fun LinkButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = t
 fun MainButton(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, icon: ImageVector? = null, quiet: Boolean = false, color: Color = pal.accent, onClick: () -> Unit) {
     val back = if (!enabled) pal.fill else if (quiet) color.copy(alpha = if (pal.dark) 0.22f else 0.12f) else color
     val ink = if (!enabled) pal.soft else if (quiet) color else pal.onAccent
-    Row(modifier.fillMaxWidth().heightIn(min = 52.dp).press(enabled, onClick = onClick).clip(RoundedCornerShape(26.dp)).background(back).padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.Center, Alignment.CenterVertically) {
+    Row(modifier.fillMaxWidth().heightIn(min = 48.dp).press(enabled, onClick = onClick).clip(RoundedCornerShape(24.dp)).background(back).padding(horizontal = 20.dp, vertical = 12.dp), Arrangement.Center, Alignment.CenterVertically) {
         icon?.let { Icon(it, null, Modifier.size(20.dp), tint = ink); Spacer(Modifier.width(8.dp)) }
         Text(text, style = Type.head, color = ink, textAlign = TextAlign.Center)
     }
@@ -202,20 +225,20 @@ fun Pill(text: String, modifier: Modifier = Modifier, enabled: Boolean = true, i
         }
     }
 
-/** A titled group of rows on a rounded card. */
+/** A titled group of rows on a card. */
 @Composable
 fun Group(title: String? = null, note: String? = null, modifier: Modifier = Modifier, trailing: (@Composable () -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
     Column(modifier.fillMaxWidth()) {
-        if (title != null) Row(Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, bottom = 8.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
-            Text(title, Modifier.weight(1f), style = Type.title.copy(fontSize = 20.sp)); trailing?.invoke()
+        if (title != null) Row(Modifier.fillMaxWidth().padding(bottom = 10.dp), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+            Section(title, Modifier.weight(1f)); trailing?.invoke()
         }
-        Column(Modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(pal.card), content = content)
+        Column(Modifier.fillMaxWidth().clip(CardShape).background(pal.card), content = content)
         if (note != null) Soft(note, Modifier.padding(horizontal = 16.dp, vertical = 8.dp), Type.note)
     }
 
 @Composable
 fun Card(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Column(modifier.fillMaxWidth().clip(RoundedCornerShape(22.dp)).background(pal.card).padding(18.dp), Arrangement.spacedBy(12.dp), content = content)
+    Column(modifier.fillMaxWidth().clip(CardShape).background(pal.card).padding(16.dp), Arrangement.spacedBy(12.dp), content = content)
 
 @Composable
 fun Divider(inset: Dp = 16.dp) = Box(Modifier.fillMaxWidth().padding(start = inset).height(0.7.dp).background(pal.line))
@@ -235,13 +258,20 @@ fun RowItem(
     if (chevron) Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(22.dp), tint = pal.soft.copy(alpha = 0.6f))
 }
 
-/** Rounded square icon, as in a settings list. */
+/** Round icon in a tint of its colour. */
 @Composable
-fun Badge(icon: ImageVector, color: Color, size: Dp = 32.dp) =
-    Box(Modifier.size(size).clip(RoundedCornerShape(size * 0.27f)).background(color), Alignment.Center) { Icon(icon, null, Modifier.size(size * 0.62f), tint = Color.White) }
+fun Badge(icon: ImageVector, color: Color, size: Dp = 36.dp) =
+    Box(Modifier.size(size).clip(CircleShape).background(color.copy(alpha = 0.16f)), Alignment.Center) { Icon(icon, null, Modifier.size(size * 0.56f), tint = color) }
+
+/** A switch in a row. */
+@Composable
+fun SwitchRow(title: String, sub: String?, on: Boolean, lead: (@Composable () -> Unit)? = null, onChange: (Boolean) -> Unit) = RowItem(
+    title, Modifier.semantics { toggleableState = androidx.compose.ui.state.ToggleableState(on) }, sub, lead = lead,
+    trail = { Switch(on, null, colors = SwitchDefaults.colors(checkedThumbColor = pal.onAccent, checkedTrackColor = pal.accent, uncheckedThumbColor = pal.soft, uncheckedTrackColor = pal.fill, uncheckedBorderColor = pal.soft)) },
+) { onChange(!on) }
 
 @Composable
-fun <T> Segments(options: List<T>, selected: T, label: (T) -> String, modifier: Modifier = Modifier, back: Color = pal.fill, chosen: Color = if (pal.dark) Color(0xFF636366) else Color.White, ink: Color = pal.text, onPick: (T) -> Unit) {
+fun <T> Segments(options: List<T>, selected: T, label: (T) -> String, modifier: Modifier = Modifier, back: Color = pal.fill, chosen: Color = if (pal.dark) Color(0xFF4A4D55) else Color.White, ink: Color = pal.text, onPick: (T) -> Unit) {
     val haptic = LocalHapticFeedback.current
     Row(modifier.fillMaxWidth().height(IntrinsicSize.Min).clip(RoundedCornerShape(12.dp)).background(back).padding(3.dp)) {
         options.forEach { o ->
@@ -315,7 +345,7 @@ fun Stepper(value: String, less: String, more: String, onLess: () -> Unit, onMor
 @Composable
 fun Sheet(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
     ModalBottomSheet(
-        onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = RoundedCornerShape(topStart = 30.dp, topEnd = 30.dp), containerColor = pal.page, contentColor = pal.text,
+        onClose, sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true), shape = RoundedCornerShape(topStart = 20.dp, topEnd = 20.dp), containerColor = pal.page, contentColor = pal.text,
         dragHandle = { Box(Modifier.padding(top = 8.dp, bottom = 6.dp).size(38.dp, 5.dp).clip(CircleShape).background(pal.soft.copy(alpha = 0.4f))) },
     ) {
         CompositionLocalProvider(LocalTextStyle provides Type.body) {
@@ -326,22 +356,52 @@ fun Sheet(onClose: () -> Unit, content: @Composable ColumnScope.() -> Unit) =
 @Composable
 fun Ask(title: String, text: String, yes: String, onYes: () -> Unit, onNo: () -> Unit) = AlertDialog(
     onNo, { TextButton({ onNo(); onYes() }) { Text(yes, style = Type.head, color = pal.red) } }, dismissButton = { TextButton(onNo) { Text(t("Cancel", "إلغاء"), style = Type.body, color = pal.accent) } },
-    title = { Text(title, style = Type.head) }, text = { Text(text, style = Type.sub) }, shape = RoundedCornerShape(26.dp), containerColor = pal.card,
+    title = { Text(title, style = Type.head) }, text = { Text(text, style = Type.sub) }, shape = RoundedCornerShape(16.dp), containerColor = pal.card,
 )
 
-/** Activity-style ring. Going over the goal keeps turning on top of itself. */
+/** A progress ring with a round start, even at zero. Going over the goal keeps turning on top of itself. */
 @Composable
-fun Ring(part: Float, color: Color, modifier: Modifier = Modifier, width: Dp = 14.dp, content: @Composable BoxScope.() -> Unit = {}) {
+fun Ring(part: Float, color: Color, modifier: Modifier = Modifier, width: Dp = 8.dp, track: Color = color.copy(alpha = 0.18f), content: @Composable BoxScope.() -> Unit = {}) {
     val shown by animateFloatAsState(part.coerceIn(0f, 2f), spring(stiffness = Spring.StiffnessVeryLow), label = "ring")
-    Box(modifier.drawBehind {
-        val w = width.toPx(); val inset = Offset(w / 2, w / 2); val s = Size(size.width - w, size.height - w)
-        drawArc(color.copy(alpha = 0.18f), 0f, 360f, false, inset, s, style = Stroke(w))
-        if (shown > 0.005f) drawArc(color, -90f, 360f * minOf(shown, 1f), false, inset, s, style = Stroke(w, cap = StrokeCap.Round))
-        if (shown > 1f) {
-            drawArc(Color.Black.copy(alpha = 0.22f), -90f + 360f * (shown - 1f), 9f, false, inset, s, style = Stroke(w, cap = StrokeCap.Round))
-            drawArc(color, -90f, 360f * (shown - 1f), false, inset, s, style = Stroke(w, cap = StrokeCap.Round))
-        }
-    }, Alignment.Center, content = content)
+    Box(modifier.drawBehind { ring(shown, color, track, width.toPx(), 0f) }, Alignment.Center, content = content)
+}
+
+/** The two rings of the home page: food outside, steps inside. */
+@Composable
+fun TwoRings(outer: Float, inner: Float, size: Dp, width: Dp, gap: Dp, content: @Composable BoxScope.() -> Unit = {}) {
+    val a by animateFloatAsState(outer.coerceIn(0f, 2f), spring(stiffness = Spring.StiffnessVeryLow), label = "outer")
+    val b by animateFloatAsState(inner.coerceIn(0f, 2f), spring(stiffness = Spring.StiffnessVeryLow), label = "inner")
+    val p = pal
+    Box(Modifier.size(size).drawBehind { ring(a, p.energy, p.energyTrack, width.toPx(), 0f); ring(b, p.steps, p.stepsTrack, width.toPx(), (width + gap).toPx()) }, Alignment.Center, content = content)
+}
+
+private fun androidx.compose.ui.graphics.drawscope.DrawScope.ring(part: Float, color: Color, track: Color, w: Float, inset: Float) {
+    val at = Offset(inset + w / 2, inset + w / 2); val s = Size(size.width - 2 * inset - w, size.height - 2 * inset - w)
+    drawArc(track, 0f, 360f, false, at, s, style = Stroke(w))
+    drawArc(color, -90f, (360f * minOf(part, 1f)).coerceAtLeast(0.1f), false, at, s, style = Stroke(w, cap = StrokeCap.Round))
+    if (part > 1f) {
+        drawArc(Color.Black.copy(alpha = 0.25f), -90f + 360f * (part - 1f), 7f, false, at, s, style = Stroke(w, cap = StrokeCap.Round))
+        drawArc(color, -90f, 360f * (part - 1f), false, at, s, style = Stroke(w, cap = StrokeCap.Round))
+    }
+}
+
+/** Seven thin bars with the letters of the days, today in white. */
+@Composable
+fun WeekBars(values: List<Double>, days: List<Long>, color: Color, modifier: Modifier = Modifier) = WeekRow(days, modifier) { i ->
+    val top = values.max().coerceAtLeast(1.0)
+    val h = if (values[i] <= 0) 0.dp else (54 * values[i] / top).dp.coerceAtLeast(5.dp)
+    Box(Modifier.height(54.dp), Alignment.BottomCenter) { Box(Modifier.size(12.dp, h).clip(RoundedCornerShape(topStart = 3.dp, topEnd = 3.dp)).background(color)) }
+}
+@Composable
+fun WeekRow(days: List<Long>, modifier: Modifier = Modifier, cell: @Composable (Int) -> Unit) = Row(modifier, Arrangement.SpaceBetween) {
+    days.forEachIndexed { i, d -> Column(Modifier.weight(1f), Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally) { cell(i); Text(dayLetter(d), style = Type.note.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold), color = if (i == days.lastIndex) pal.text else pal.soft) } }
+}
+private fun dayLetter(day: Long) = java.time.LocalDate.ofEpochDay(day).dayOfWeek.value.let { t("MTWTFSS"[it - 1].toString(), listOf("ن", "ث", "ر", "خ", "ج", "س", "ح")[it - 1]) }
+
+/** A number with a smaller unit after it. */
+@Composable
+fun BigNumber(value: String, unit: String, color: Color = pal.accent, modifier: Modifier = Modifier) = Row(modifier, verticalAlignment = Alignment.Bottom) {
+    Text(value, Modifier.alignByBaseline(), style = Type.number.copy(fontSize = 25.sp), color = color, maxLines = 1); Text(" $unit", Modifier.alignByBaseline(), style = Type.section.copy(fontSize = 15.sp), color = color, maxLines = 1)
 }
 
 @Composable
@@ -364,3 +424,4 @@ fun Double.short(): String = "%.1f".format(Locale.US, this).removeSuffix(".0")
 fun Int.grouped(): String = "%,d".format(Locale.US, this)
 val gram get() = t("g", "غ")
 val kcalUnit get() = t("kcal", "سعرة")
+fun setsText(n: Int) = if (n == 1) "1 set" else "$n sets"

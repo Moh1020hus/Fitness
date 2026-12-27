@@ -18,6 +18,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import java.io.File
+import java.nio.channels.FileChannel
 import java.time.LocalDate
 import java.util.Locale
 
@@ -29,6 +30,21 @@ class FitApplication : Application() {
     }
     val meals: MealPlanner by lazy { assets.open("meals.txt").bufferedReader().useLines { l -> MealPlanner.load(l, catalogue.associateBy { it.name }) } }
     val recognizer by lazy { FoodRecognizer(this, catalogue) }
+    /** Packaged products by barcode. Read straight from the installed app, so it takes no memory worth mentioning. */
+    val products: ProductList by lazy {
+        ProductList(runCatching { assets.openFd("products.bin").use { f -> f.createInputStream().channel.map(FileChannel.MapMode.READ_ONLY, f.startOffset, f.length) } }
+            .getOrElse { java.nio.ByteBuffer.wrap(assets.open("products.bin").use { it.readBytes() }) })
+    }
+    val store by lazy { Store(filesDir) }
+    val steps by lazy { Steps(this) }
+
+    override fun onCreate() {
+        super.onCreate()
+        useLanguage(store.load())
+        Notices.channels(this)
+        steps.listen()
+        Alarms.plan(this)
+    }
 }
 
 /** Keeps all data in one private file. AtomicFile means a crash while saving leaves the old copy intact. */
@@ -36,7 +52,7 @@ class Store(dir: File) {
     private val file = File(dir, "data.json")
     private val atomic = AtomicFile(file)
 
-    fun load(): AppData {
+    @Synchronized fun load(): AppData {
         if (!file.exists()) return AppData()
         return try {
             AppData.fromJson(atomic.readFully().decodeToString())
@@ -47,19 +63,29 @@ class Store(dir: File) {
         }
     }
 
-    fun save(d: AppData) {
+    @Synchronized fun save(d: AppData) {
         val out = atomic.startWrite()
         try { out.write(d.toJson().toByteArray()); atomic.finishWrite(out) } catch (e: Exception) { atomic.failWrite(out); throw e }
     }
 }
 
-enum class ScanMode { FOOD, LABEL }
+enum class ScanMode { FOOD, PACK }
 
 sealed interface Screen {
-    data object Today : Screen
+    // The four pages of the bottom bar
+    data object Home : Screen
+    data object Journal : Screen
     data object Train : Screen
-    data object Progress : Screen
     data object Me : Screen
+
+    data object Diary : Screen
+    data object Calories : Screen
+    data object Weight : Screen
+    data object StepsPage : Screen
+    data object Workouts : Screen
+    data object RemindersPage : Screen
+    data object Meals : Screen
+    data class EditMeal(val meal: SavedMeal) : Screen
     data object EditProfile : Screen
     data object History : Screen
     data class AddFood(val meal: Meal, val day: Long) : Screen
@@ -71,12 +97,12 @@ sealed interface Screen {
 }
 
 class FitViewModel(app: Application) : AndroidViewModel(app) {
-    private val store = Store(app.filesDir)
-    private val saving = Mutex()
     private val fit get() = getApplication<FitApplication>()
+    private val store = fit.store
+    private val saving = Mutex()
     var data by mutableStateOf(store.load()); private set
     var message by mutableStateOf<String?>(null)
-    val stack = mutableStateListOf<Screen>(Screen.Today)
+    val stack = mutableStateListOf<Screen>(Screen.Home)
     val screen get() = stack.last()
     var day by mutableStateOf(LocalDate.now().toEpochDay())
     /** How often another suggestion was asked for, by day and meal. */
@@ -86,7 +112,13 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
     val recognizer get() = fit.recognizer
     val today get() = LocalDate.now().toEpochDay()
     val year get() = LocalDate.now().year
-    val plan get() = data.currentProfile?.let { Planner.plan(it, year) }
+    val products get() = fit.products
+    val steps get() = fit.steps
+    val plan get() = planOn(today)
+    /** With steps switched on, the target of a day follows what was burned on that day. */
+    fun planOn(day: Long) = data.currentProfile?.let { Planner.plan(it, year, if (data.followActivity) burned(day) else null) }
+    fun burned(day: Long) = data.currentProfile?.let { Burned.on(day, steps.log[day], data.workouts, it.weightKg) } ?: 0
+    fun km(day: Long) = steps.log[day].let { m -> if (m.km > 0) m.km else Burned.km(m.steps, data.profile?.heightCm ?: 170.0) }
     val arabic get() = (data.language ?: Locale.getDefault().language) == "ar"
 
     init {
@@ -95,23 +127,26 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     fun update(change: (AppData) -> AppData) {
+        val before = data
         data = change(data)
         Lang.arabic = arabic
         viewModelScope.launch(Dispatchers.IO) {
-            saving.withLock { runCatching { store.save(data) }.onFailure { message = t("Could not save. Is the phone storage full?", "تعذر الحفظ. هل ذاكرة الهاتف ممتلئة؟") } }
+            saving.withLock { runCatching { store.save(data) }.onSuccess { if (before.reminders != data.reminders) Alarms.plan(fit); FitWidget.refresh(fit) }.onFailure { message = t("Could not save. Is the phone storage full?", "تعذر الحفظ. هل ذاكرة الهاتف ممتلئة؟") } }
         }
     }
 
     fun open(s: Screen) { stack.add(s) }
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
     fun tab(s: Screen) { stack.clear(); stack.add(s) }
+    /** The food page of [day], with the home page behind it. */
+    fun diary(day: Long) { this.day = day; stack.clear(); stack.add(Screen.Home); stack.add(Screen.Diary) }
     fun replace(s: Screen) { stack[stack.lastIndex] = s }
 
     /** The meal one would log at this hour. */
     fun mealNow(): Meal = when (java.time.LocalTime.now().hour) { in 4..10 -> Meal.BREAKFAST; in 11..15 -> Meal.LUNCH; in 17..22 -> Meal.DINNER; else -> Meal.SNACK }
 
     fun suggestions(day: Long): List<MealSuggestion> {
-        val p = plan ?: return emptyList()
+        val p = planOn(day) ?: return emptyList()
         val left = Meal.entries.filter { m -> data.on(day).none { it.meal == m } }
         return fit.meals.suggest(data, p, day, Meal.entries.associateWith { shuffles[day to it] ?: 0 }, left)
     }
@@ -125,6 +160,16 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
         update { d -> idea.items.fold(d) { a, i -> a.withEntry(meal, day, i.food, i.grams, Source.SEARCH, newId(a)) } }
         message = t("Added ${idea.name}", "تمت إضافة ${idea.name}")
     }
+
+    /** A saved meal is one line in the diary, however many foods are in it. */
+    fun logMeal(at: Meal, day: Long, m: SavedMeal, servings: Double = 1.0) {
+        update { d -> d.copy(entries = d.entries + FoodEntry(newId(d), day, at, m.name, servings.short(), m.perServing * servings, Source.MEAL, foodId = "m-${m.id}"), savedMeals = listOf(m) + d.savedMeals.filter { it.id != m.id }) }
+        message = t("Added ${m.name}", "تمت إضافة ${m.name}")
+    }
+
+    fun drink(ml: Int) = update { d -> d.copy(water = d.water.filterKeys { it > today - 400 } + (today to ((d.water[today] ?: 0) + ml).coerceIn(0, 15_000))) }
+
+    fun hide(card: String) = update { it.copy(hidden = it.hidden + card) }
 
     fun remember(food: Food, source: Source, grams: Double) = update { it.remember(food, source, grams, System.currentTimeMillis(), eaten = false) }
 

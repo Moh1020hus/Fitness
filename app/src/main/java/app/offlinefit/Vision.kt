@@ -15,6 +15,10 @@ import app.offlinefit.core.Food
 import app.offlinefit.core.LabelParser
 import app.offlinefit.core.LabelResult
 import app.offlinefit.core.OcrWord
+import app.offlinefit.core.ProductList
+import com.google.mlkit.vision.barcode.BarcodeScannerOptions
+import com.google.mlkit.vision.barcode.BarcodeScanning
+import com.google.mlkit.vision.barcode.common.Barcode
 import com.google.mlkit.vision.common.InputImage
 import com.google.mlkit.vision.text.Text
 import com.google.mlkit.vision.text.TextRecognition
@@ -91,6 +95,26 @@ private fun Bitmap.planes(mean: FloatArray, std: FloatArray, blueFirst: Boolean)
     }
     out.rewind()
     return out
+}
+
+/** Finds the barcode of a package. The model is part of the app. */
+object BarcodeReader {
+    private val scanner by lazy {
+        BarcodeScanning.getClient(BarcodeScannerOptions.Builder().setBarcodeFormats(Barcode.FORMAT_EAN_13, Barcode.FORMAT_EAN_8, Barcode.FORMAT_UPC_A, Barcode.FORMAT_UPC_E).build())
+    }
+
+    /** The product number, when its check digit is right. */
+    suspend fun read(image: InputImage): String? = suspendCancellableCoroutine { cont ->
+        scanner.process(image).addOnSuccessListener { l -> cont.resume(l.firstNotNullOfOrNull { b -> (b.upcE() ?: b.rawValue)?.takeIf { ProductList.valid(it) } }) }.addOnFailureListener { cont.resumeWithException(it) }
+    }
+
+    /** Short American codes leave out zeros. The full number is what product lists use. */
+    private fun Barcode.upcE(): String? {
+        val c = rawValue?.takeIf { format == Barcode.FORMAT_UPC_E && it.length == 8 && it.all(Char::isDigit) } ?: return null
+        val d = c.substring(1, 7)
+        val body = when (val last = d[5]) { '0', '1', '2' -> "${d.substring(0, 2)}${last}0000${d.substring(2, 5)}"; '3' -> "${d.substring(0, 3)}00000${d.substring(3, 5)}"; '4' -> "${d.substring(0, 4)}00000${d[4]}"; else -> "${d.substring(0, 5)}0000$last" }
+        return "${c[0]}$body${c[7]}"
+    }
 }
 
 object LabelReader {

@@ -1,0 +1,12 @@
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/widget" android:layout_width="match_parent" android:layout_height="match_parent" android:background="@drawable/widget_back"
+    android:gravity="center_vertical" android:orientation="horizontal" android:paddingHorizontal="16dp" android:paddingVertical="8dp">
+    <ImageView android:id="@+id/rings" android:layout_width="50dp" android:layout_height="50dp" android:importantForAccessibility="no" android:src="@drawable/ic_note" />
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/kcal" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="0" android:textColor="#65D9B2" android:textSize="22sp" />
+        <TextView android:id="@+id/kcal_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#9BA0A4" android:textSize="13sp" android:textStyle="bold" />
+    </LinearLayout>
+    <LinearLayout android:layout_width="0dp" android:layout_height="wrap_content" android:layout_marginStart="14dp" android:layout_weight="1" android:orientation="vertical">
+        <TextView android:id="@+id/protein" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:text="0" android:textColor="#94B3F3" android:textSize="22sp" />
+        <TextView android:id="@+id/protein_label" android:layout_width="wrap_content" android:layout_height="wrap_content" android:maxLines="1" android:textColor="#9BA0A4" android:textSize="13sp" android:textStyle="bold" />
+    </LinearLayout>
+</LinearLayout>

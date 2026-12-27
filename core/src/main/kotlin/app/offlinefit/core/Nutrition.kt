@@ -39,6 +39,8 @@ data class Portion(val label: String, val grams: Double)
 @Serializable
 data class Food(
     val id: String, val name: String, val per100: Nutrients, val portions: List<Portion> = emptyList(), val nameAr: String? = null,
+    /** The calories in the product list do not fit the other values. */
+    val doubtful: Boolean = false,
 ) {
     val label get() = t(name, nameAr ?: name)
 

@@ -1,0 +1,113 @@
+# How each exercise moves. The format is described in Figure.kt. Drawn for this app.
+bw_squat | S | - | h0,92 t0 a@4 / h-32,46 t36 a@88
+tempo_squat | S | - | h0,92 t0 a@4 / h-32,42 t36 a@88
+goblet_squat | S | dbv | h0,92 t0 a^20,-14 / h-28,44 t26 a^20,-14
+db_front_squat | S | db | h0,92 t0 a^14,2 / h-26,44 t20 a^14,2
+leg_press | S | pad plate | h0,34 t-52 f64,86 a-6,24 / f34,68
+back_squat | S | bbback | h0,92 t4 a^-7,-2! / h-32,46 t38 a^-7,-2!
+leg_extension | S | seat pad roller | h0,56 t-8 f@86,2 a-6,50 / f@86,82
+wall_sit | S | wall:-55 | h-42,50 t0 f0,8 a@10
+jump_squat | S | - | h-30,50 t38 a@-35 / h0,96 t4 a@30 / h0,124 t2 f@2,-4 p25 a@165
+glute_bridge | S | mat | s-50,11 t-90 f36,8 a4,6 / s-50,11 t-117
+sl_bridge | S | mat | s-50,11 t-90 f36,8 F@112 a4,6 / s-50,11 t-117 F@117
+good_morning_bw | S | - | h0,92 t0 a^2,20 / h-24,87 t74 a^2,20
+db_rdl | S | db | h0,92 t0 a@6 / h-26,84 t70 a@2
+db_hip_thrust | S | rect:-88,0,42,38 dbhip | s-50,47 t-58 f38,8 a^12,-42 / s-50,47 t-92 a^12,-42
+hip_thrust | S | rect:-88,0,42,38 bbhip | s-50,47 t-58 f38,8 a^12,-42 / s-50,47 t-92 a^12,-42
+cable_pullthrough | S | cable:-100,14 | h-22,84 t70 a@-32 / h0,92 t0 a@14
+bb_rdl | S | bb | h0,92 t0 a@6 / h-26,84 t70 a@2
+deadlift | S | bb | h-38,51 t62 f-6,8 a8,22 / h-6,92 t0 a-2,88
+nordic | S | mat rect:-60,12,22,9 | h0,48 t0 f@0,-88 a^14,-16 / h30,35 t47 f@-46,-88 a^22,-20
+reverse_lunge | S | - | h20,92 t0 f20,8 F20,8 a@4 / h-22,50 t5 F-62,17 a@20,60
+step_up | S | rect:8,0,56,35 | h-6,90 t10 f32,43 F-8,8 a@10 / h32,127 t0 F32,43
+db_lunge | S | db | h20,92 t0 f20,8 F20,8 a@2 / h-22,50 t5 F-62,17
+walking_lunge | S* | db | h0,50 t5 f42,8 F-40,17 a@2 / h0,92 t0 f0,8 F@20,-50 / h0,50 t5 F42,8 f-40,17 / h0,92 t0 F0,8 f@20,-50
+bulgarian | S | db rect:-92,0,44,40 | h-6,86 t6 f12,8 F-62,50 a@2 / h-18,50 t14
+leg_curl | S | rect:-46,38,112,9 line:-30,0,-30,38 line:50,0,50,38 roller | h0,58 t90 f@-90 a64,30 / f@-90,-196
+assisted_pistol | S | door:44 | h0,92 t0 F0,8 f@28 a40,110 / h-28,44 t28 f@84 a40,100
+pistol | S | - | h0,92 t0 F0,8 f@28 a@60 / h-27,38 t36 f@88 a@92
+cossack | F | - | h0,82 t0 f44,8 F-44,8 a^-6,-14 A^6,-14 / h27,44 t-8
+knee_pushup | S | mat | h0,29 t56 f@-56,-104 a47,4 / h5,13 t81 f@-81,-100
+pushup | S | mat | s51,57 t71 f-76,13 a54,4 / s58,20 t87
+decline_pushup | S | rect:-98,0,40,46 | s58,57 t90 f-76,59 a56,4 / s52,21 t106
+db_floor_press | S | mat db | h0,12 t-90 f38,8 a+8,26 / a+0,53
+db_bench | S | bench:-68,20,42 db | h0,52 t-90 f34,8 a+8,22 / a+0,53
+chest_press | S | seat pad grip | h0,50 t-4 f42,8 a+14,-12 / a+52,-10
+bench | S | bench:-68,20,42 bb | h0,52 t-90 f34,8 a+12,18 / a+2,53
+incline_db | S | seat pad db | h8,44 t-58 f50,8 a+12,20 / a+4,53
+bar_dip | S | bar:2,95 line:2,0,2,92 | s0,148 t4 a2,95 f@8,-70 / s10,117 t18
+archer_pushup | T | mat | h0,90 t0 f8,6 F-8,6 a62,152 A-62,152 / h16,90 t12 f8,6 F-8,6
+pseudo_planche | S | mat | s50,53 t74 f-78,13 a30,4 / s58,20 t87
+pike_pushup | S | - | h-14,88 t125 f-45,14 a46,5 / h4,74 t138
+elevated_pike | S | rect:-102,0,40,44 | h-6,100 t148 f-79,57 a28,5 / h2,79 t155
+db_press | S | db | h0,92 t0 a+13,8 / a+2,54
+arnold | S | db | h0,92 t0 a+18,-2 / a+2,54
+machine_press | S | seat pad grip | h0,50 t-4 f42,8 a+16,6 / a+8,53
+ohp | S | bb | h0,92 t0 a+15,0 / a+2,54
+wall_handstand | S | wall:-15 | s2,58 t180 f@182 a0,4
+hspu | S | wall:-15 mat | s2,58 t180 f@182 a4,4 / s4,35 a4,4
+prone_row | T | mat | h0,90 t0 a@160,170 / a@75,165
+table_row | S | table:-48,46,76 | s-50,21 t-85 f84,8 a-46,74 / s-44,48 t-73
+db_row | S | rect:12,0,70,40 db1 | h-18,86 t78 f-16,8 A38,45 a@2 / a+-12,-20
+chest_sup_row | S | db | h-24,84 t70 a@2 / a+-10,-20
+cable_row | S | cable:128,58 rect:-24,0,48,18 rect:80,0,6,46 | h0,28 t16 f72,34 a+50,-14 / t-8 a+10,-28
+bb_row | S | bb | h-26,82 t58 a@2 / a+-2,-26
+inverted_row | S | bar:-46,74 | s-50,21 t-85 f84,8 a-46,74 / s-44,48 t-73
+superman_pull | S | mat | h0,12 t76 f@-88 a@92 / a+16,2!
+snow_angel | T | mat | h0,90 t0 a@14 / a@165
+db_pullover | S | mat db1 | h0,12 t-90 f38,8 a+4,52 / a+-48,14
+pulldown | S | seat cable:12,212 grip | h0,48 t-6 f38,8 a+18,50 / t-12 a+22,4
+assist_pullup | S | bar:4,212 band | s0,159 t0 a4,212 f@6,-80 / s-4,194 t-6
+pullup | S | bar:4,212 | s0,159 t0 a4,212 f@4,-50 / s-4,194 t-6
+neg_pullup | S | bar:4,212 | s-4,194 t-6 a4,212 f@4,-50 / s0,159 t0
+chinup | S | bar:4,212 | s0,159 t0 a4,212 f@4,-50 / s-4,196 t-8
+dead_hang | S | bar:4,212 | s0,159 t0 a4,212 f@3,-12
+explosive_pullup | S | bar:4,212 | s0,159 t0 a4,212 f@4,-50 / s-14,216 t-10
+muscle_up | S | bar:4,212 | s0,159 t0 a4,212 f@4,-20 / s-14,218 t-12 f@30,-10 / s8,238 t30 / s4,264 t6 f@4,-8
+plank | S | mat | s50,34 t81 f-82,13 a74,5
+side_plank | F | mat | h0,35 t74 f-82,8 F-80,20 a72,5! A^-20,-34
+dead_bug | S | mat | h0,11 t-90 f@175,92 F@175,92 a@180 A@180 / f@100 A@258 / f@175,92 A@180 / F@100 a@258
+bicycle | S* | mat | h0,11 t-62 c5 a^3,18 f@148,45 F@104 / f@104 F@148,45
+leg_raise | S | mat | h0,11 t-90 a4,6 f@94 / f@170
+cable_crunch | S | mat cable:46,190 | h-4,48 t12 c2 a^12,18 f@5,-88 / t74 c12
+hollow_hold | S | mat | h0,11 t-72 c4 f@104 a@254
+l_sit | S | rect:-6,0,20,9 | s2,64 t2 a4,11 f@93
+knee_raise | S | bar:4,212 | s0,159 t0 a4,212 f@3,-10 / f@118,12 t-6
+hanging_leg_raise | S | bar:4,212 | s0,159 t0 a4,212 f@3 / f@98 t-6
+mountain_climber | S* | mat | s51,57 t76 a54,4 f-78,13 F@52,-104 / F-78,13 f@52,-104
+burpee | S* | - | h0,92 t0 a@4 / h-8,46 t80 a42,4 / s39,57 t71 f-88,13 a42,4 / s46,20 t87 / s39,57 t71 / h-8,46 t80 f0,8 / h0,122 t0 f@0,-4 p25 a@172
+calf_raise | S | rect:-2,0,50,14 | h1,94 f1,10 p110 / h6,114 f6,30 p38
+db_calf | S | rect:-2,0,50,14 db | h1,94 f1,10 p110 a@2 / h6,114 f6,30 p38
+machine_calf | S | rect:-2,0,50,14 yoke | h1,94 f1,10 p110 a^14,2 / h6,114 f6,30 p38
+sl_calf | S | rect:-2,0,50,14 | h1,94 f1,10 F@14,-74 p110 P- / h6,114 f6,30 p38
+towel_curl | S | towel | h0,92 F0,8 f@42,6 a@14,24 / f@74,30 a@6,112
+db_curl | S | db | h0,92 a@4 / a@8,138
+hammer_curl | S | db | h0,92 a@4 / a@8,138
+cable_curl | S | cable:78,8 grip | h0,92 a@14 / a@8,132
+diamond_pushup | S | mat | s51,57 t71 f-76,13 a50,4 / s58,20 t87
+chair_dip | S | chair:-78,40,44 | s-22,97 t-6 a-39,46 f54,8 / s-20,72 t-4
+db_tri_ext | S | db1 | h0,92 a@176,184 / a@172,300
+pushdown | S | cable:34,205 grip | h0,92 t8 a@8,112 / a@4,10
+arm_circles | F | - | h0,92 a@80 / a@100
+shoulder_tap | S* | mat | s51,57 t71 f-76,13 a54,4 A54,4 / a^12,-4 / a54,4 / A^12,-4
+lateral_raise | F | db | h0,92 a@8,10 / a@88,92
+rear_fly | F | db | h0,91 z0.3 f13,8 a@8,-4 / a@84,90
+face_pull | S | cable:118,158 | h0,92 a+52,4 / a+16,16!
+brisk_walk | S* | - | h0,90 t3 f27,8 F-28,15 a@-26,-8 A@22,44 / h0,92 f0,8 F@16,-42 a@0,20 A@0,20 / h0,90 F27,8 f-28,15 A@-26,-8 a@22,44 / h0,92 F0,8 f@16,-42 a@0,20 A@0,20
+jog_intervals | S* | - | h0,92 t10 f@40,-8 F@-24,-72 a@-50,38 A@30,115 / h0,90 f0,10 F@22,-88 a@-8,75 A@-8,75 / h0,92 F@40,-8 f@-24,-72 A@-50,38 a@30,115 / h0,90 F0,10 f@22,-88 a@-8,75 A@-8,75
+easy_run | S* | - | h0,92 t8 f@36,-6 F@-22,-62 a@-44,38 A@26,110 / h0,90 f0,10 F@20,-78 a@-8,72 A@-8,72 / h0,92 F@36,-6 f@-22,-62 A@-44,38 a@26,110 / h0,90 F0,10 f@20,-78 a@-8,72 A@-8,72
+home_circuit | F | - | h0,92 a@10 f7,8 / h0,90 a@160,166 f40,8
+bike | S* | bike | h0,92 t32 a62,104 f20,48 F20,14 / f37,31 F3,31 / f20,14 F20,48 / f3,31 F37,31
+rower | S | rower cable:112,46 | h30,30 t24 f76,28 a+50,-14 / h-4,30 t8 a+50,-18 / t-20 a+10,-26
+cat_cow | S | mat | h0,48 t81 f@0,-90 a56,4 c13 n24 / c-9 n-34
+hip_flexor | S | mat | h-5,48 t0 f36,8 F@-10,-94 a^14,-40 / h9,44 F@-29,-92
+hamstring_stretch | S | - | h-14,90 t8 F-18,8 f18,8 p128 a^6,-44 / h-20,83 t58 a16,50
+worlds_greatest | S | mat | h0,42 t62 f46,8 F-78,14 A50,8 a42,10 / a@182
+childs_pose | S | mat | h8,27 t28 f@62,-90 a40,30 / t99 c6 a@92,96
+ninety_ninety | F | mat | h0,24 t0 f@82,-82 F@140,18 a^24,-44 A^-24,-44 / f@140,18 F@82,-82
+chest_doorway | S | door:6 | h-10,92 f-10,8 t0 a4,160! / h8,91 t6 f14,8 F-22,10
+ankle_rock | S | mat | h-6,48 t4 f34,8 F@-12,-94 a34,50 / h12,43 F@-33,-92 a50,46
+thoracic_rot | T | mat | h0,60 t0 f@78,10 F@-62,30 a@88 A@-84,-88 / A@84
+deep_squat_hold | S | - | h-22,30 t24 a^24,-26
+figure_four | S | mat | h0,12 t-90 F@150,62 f22,52 a10,38 / F@172,70 f8,60 a4,46
+cobra | S | mat | h0,10 t90 f@-90 a40,4 / t44 c-9 n-14 a42,4

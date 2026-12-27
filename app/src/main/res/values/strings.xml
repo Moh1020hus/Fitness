@@ -1,1 +1,1 @@
-<resources><string name="app_name">Offline Fit</string></resources>
+<resources><string name="app_name">Offline Fit</string><string name="widget_name">Calories and protein left</string><string name="widget_about">What you can still eat today</string></resources>

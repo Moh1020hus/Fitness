@@ -1,5 +1,6 @@
 package app.offlinefit
 
+import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
@@ -23,9 +24,9 @@ fun MeScreen(vm: FitViewModel) {
     val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::export) }
     val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::import) }
     var ask by remember { mutableStateOf(false) }
-    Page(t("My plan", "خطتي")) {
-        Card {
-            Column { Soft(plan.goal.label); Text("${plan.targetKcal.grouped()} ${t("kcal a day", "سعرة في اليوم")}", style = Type.number) }
+    Page(t("Profile", "الملف الشخصي"), end = 96.dp) {
+        FitCard(t("My plan", "خطتي"), plan.goal.label, onOpen = { vm.open(Screen.EditProfile) }) {
+            BigNumber(plan.targetKcal.grouped(), t("kcal a day", "سعرة في اليوم"))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(Triple(t("Protein", "بروتين"), plan.proteinG, pal.protein), Triple(t("Carbs", "كربوهيدرات"), plan.carbsG, pal.carbs), Triple(t("Fat", "دهون"), plan.fatG, pal.fat)).forEach { (l, g, c) ->
                     Column(Modifier.weight(1f)) { Text("$g $gram", style = Type.head, color = pal.text); Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) { Dot(c); Soft(l, style = Type.note) } }
@@ -41,14 +42,20 @@ fun MeScreen(vm: FitViewModel) {
             RowItem(t("You burn about", "تحرق حوالي"), value = "${plan.maintenanceKcal.grouped()} $kcalUnit"); Divider()
             RowItem(t("Change my details", "تعديل بياناتي"), color = pal.accent, chevron = true) { vm.open(Screen.EditProfile) }
         }
+        Group(t("Goals and habits", "الأهداف والعادات")) {
+            RowItem(t("Steps and activity", "الخطوات والنشاط"), value = if (vm.data.followActivity) t("On", "مفعل") else null, lead = { Badge(Icons.AutoMirrored.Rounded.DirectionsWalk, pal.steps) }, chevron = true) { vm.open(Screen.StepsPage) }; Divider(64.dp)
+            RowItem(t("Reminders", "التذكيرات"), value = vm.data.reminders.count { it.on }.takeIf { it > 0 }?.toString(), lead = { Badge(Icons.Rounded.Notifications, pal.fat) }, chevron = true) { vm.open(Screen.RemindersPage) }; Divider(64.dp)
+            RowItem(t("My meals", "وجباتي"), value = "${vm.data.savedMeals.size}", lead = { Badge(Icons.Rounded.RamenDining, pal.energy) }, chevron = true) { vm.open(Screen.Meals) }; Divider(64.dp)
+            RowItem(t("Water a day", "الماء يوميًا"), lead = { Badge(Icons.Rounded.WaterDrop, pal.steps) }, trail = { Stepper(litres(vm.data.waterGoal), t("Lower water goal", "هدف ماء أقل"), t("Higher water goal", "هدف ماء أعلى"), { vm.update { it.copy(waterGoal = (it.waterGoal - 250).coerceAtLeast(500)) } }, { vm.update { it.copy(waterGoal = (it.waterGoal + 250).coerceAtMost(6000)) } }) })
+        }
         Group("Language / اللغة") { Column(Modifier.padding(12.dp)) { LanguageSwitch(vm) } }
+        Group(t("Look", "المظهر")) { Column(Modifier.padding(12.dp)) { Segments(Look.entries, vm.data.look, { when (it) { Look.DARK -> t("Dark", "داكن"); Look.LIGHT -> t("Light", "فاتح"); Look.PHONE -> t("Like the phone", "مثل الهاتف") } }) { l -> vm.update { it.copy(look = l) } } } }
         Group(t("Your data", "بياناتك"), t("Everything stays on this phone. The app has no internet access. Save a backup before you change phones.", "كل شيء يبقى على هذا الهاتف، ولا يملك التطبيق صلاحية الإنترنت. احفظ نسخة احتياطية قبل تغيير الهاتف.")) {
-            RowItem(t("Food history", "سجل الأطعمة"), value = "${vm.data.history.size}", lead = { Badge(Icons.Rounded.History, pal.carbs) }, chevron = true) { vm.open(Screen.History) }; Divider(60.dp)
-            RowItem(t("Save a backup", "حفظ نسخة احتياطية"), lead = { Badge(Icons.Rounded.FileUpload, pal.energy) }) { save.launch("offline-fit-backup.json") }; Divider(60.dp)
+            RowItem(t("Food history", "سجل الأطعمة"), value = "${vm.data.history.size}", lead = { Badge(Icons.Rounded.History, pal.carbs) }, chevron = true) { vm.open(Screen.History) }; Divider(64.dp)
+            RowItem(t("Save a backup", "حفظ نسخة احتياطية"), lead = { Badge(Icons.Rounded.FileUpload, pal.energy) }) { save.launch("offline-fit-backup.json") }; Divider(64.dp)
             RowItem(t("Restore a backup", "استعادة نسخة احتياطية"), lead = { Badge(Icons.Rounded.FileDownload, pal.fat) }) { ask = true }
         }
-        Soft(t("Food data: USDA FoodData Central. Photo model: SigLIP 2 by Google. Arabic text: PaddleOCR. All included in the app.", "بيانات الأطعمة: USDA FoodData Central. نموذج الصور: SigLIP 2 من Google. النص العربي: PaddleOCR. كلها داخل التطبيق."), Modifier.fillMaxWidth().padding(horizontal = 16.dp), Type.note, TextAlign.Center)
-        Spacer(Modifier.height(70.dp))
+        Soft(t("Packaged products: Open Food Facts, Open Database License. Food data: USDA FoodData Central. Photo model: SigLIP 2 by Google. Arabic text: PaddleOCR. All included in the app.", "المنتجات المعبأة: Open Food Facts برخصة ODbL. بيانات الأطعمة: USDA FoodData Central. نموذج الصور: SigLIP 2 من Google. النص العربي: PaddleOCR. كلها داخل التطبيق."), Modifier.fillMaxWidth().padding(horizontal = 16.dp), Type.note, TextAlign.Center)
     }
     if (ask) Ask(t("Replace everything?", "استبدال كل شيء؟"), t("Restoring a backup replaces what is in the app now.", "استعادة النسخة تستبدل كل ما في التطبيق الآن."), t("Choose file", "اختيار ملف"), { load.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) { ask = false }
 }

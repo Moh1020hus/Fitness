@@ -97,7 +97,20 @@ class LabelWatcher(private val onProgress: (LiveLabel) -> Unit, private val onFo
     }
 }
 
+/** Takes a barcode only after two frames read the same number. */
+class BarcodeWatcher(private val onFound: (String) -> Unit) {
+    private var last: String? = null
+    private var done = false
+    fun offer(code: String?) {
+        if (done || code == null) return
+        if (code == last) { done = true; onFound(code) } else last = code
+    }
+    fun restart() { last = null; done = false }
+}
+
 internal sealed interface Outcome {
+    /** [food] is null when the product is not on the list. */
+    data class Pack(val code: String, val food: Food?, val grams: Double) : Outcome
     data class Foods(val photo: Bitmap, val seen: Sighting) : Outcome
     data class Label(val result: LabelResult) : Outcome
     data class Problem(val title: String, val text: String) : Outcome
@@ -124,6 +137,15 @@ fun ScanScreen(vm: FitViewModel, s: Screen.Scan) {
     var torch by remember { mutableStateOf(false) }
     var broken by remember { mutableStateOf<String?>(null) }
     val camera = remember { CameraHandle() }
+    // A package that is not on the list: its number is kept while the user goes on to the nutrition table.
+    var unknown by rememberSaveable { mutableStateOf<String?>(null) }
+    // What the user saved or corrected for this package counts more than the list.
+    suspend fun lookUp(code: String): Outcome.Pack {
+        val mine = vm.data.history.firstOrNull { it.food.id == ProductList.idOf(code) }
+        val food = mine?.food ?: withContext(Dispatchers.IO) { vm.products.find(code) }
+        return Outcome.Pack(code, food, mine?.grams ?: food?.let(::usual) ?: 100.0)
+    }
+    val barcodes = remember { BarcodeWatcher { code -> haptic.performHapticFeedback(HapticFeedbackType.LongPress); still = camera.view?.bitmap; scope.launch { outcome = lookUp(code) } } }
     val watcher = remember { LabelWatcher({ live = it }) { r -> haptic.performHapticFeedback(HapticFeedbackType.LongPress); still = camera.view?.bitmap; outcome = Outcome.Label(r) } }
 
     suspend fun analyse(photo: Bitmap) {
@@ -137,8 +159,10 @@ fun ScanScreen(vm: FitViewModel, s: Screen.Scan) {
                 else if (seen.foods.isEmpty()) Outcome.Problem(t("No food found", "لم يُعثر على طعام"), t("Get closer so the food fills the picture, and make sure there is light.", "اقترب حتى يملأ الطعام الصورة وتأكد من وجود إضاءة."))
                 else Outcome.Foods(photo, seen)
             } else {
-                val r = LabelReader.read(context, photo)
-                if (r.found) Outcome.Label(r)
+                val code = if (unknown == null) runCatching { BarcodeReader.read(InputImage.fromBitmap(photo, 0)) }.getOrNull() else null
+                val r = if (code == null) LabelReader.read(context, photo) else null
+                if (code != null) lookUp(code)
+                else if (r!!.found) Outcome.Label(r)
                 else Outcome.Problem(t("The table could not be read", "تعذرت قراءة الجدول"), t("Hold the phone straight above the nutrition table, close enough that it fills the frame. Smooth out curved packs and avoid glare.", "أمسك الهاتف مباشرة فوق جدول القيم الغذائية وقريبًا بحيث يملأ الإطار. افرد العبوات المنحنية وتجنب الانعكاس."))
             }
         } catch (e: CancellationException) { throw e } catch (e: Throwable) {
@@ -154,11 +178,11 @@ fun ScanScreen(vm: FitViewModel, s: Screen.Scan) {
         } finally { busy = false }
     }
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri: Uri? -> if (uri != null) work { withContext(Dispatchers.IO) { loadPhoto(context, uri, 2400) } } }
-    fun again() { outcome = null; still = null; live = LiveLabel(); watcher.restart() }
+    fun again() { outcome = null; still = null; live = LiveLabel(); watcher.restart(); barcodes.restart() }
 
     Box(Modifier.fillMaxSize().background(Color.Black)) {
         if (granted) {
-            CameraView(camera, s.mode, { torch = false; broken = it }) { r -> if (outcome == null && !busy) watcher.offer(r) }
+            CameraView(camera, s.mode, { torch = false; broken = it }) { r, code -> if (outcome == null && !busy && still == null) { if (unknown == null && code != null) barcodes.offer(code) else watcher.offer(r) } }
             LaunchedEffect(torch) { camera.control?.enableTorch(torch) }
         }
         still?.let { Image(it.asImageBitmap(), null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) }
@@ -166,7 +190,7 @@ fun ScanScreen(vm: FitViewModel, s: Screen.Scan) {
 
         Row(Modifier.fillMaxWidth().statusBarsPadding().padding(8.dp), Arrangement.SpaceBetween) {
             RoundButton(Icons.Rounded.Close, t("Close", "إغلاق"), tint = Color.White, back = Color(0x99000000), size = 40.dp) { vm.back() }
-            if (granted && camera.hasTorch) RoundButton(if (torch) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff, t("Light", "الضوء"), tint = if (torch) Color(0xFFFFD60A) else Color.White, back = Color(0x99000000), size = 40.dp) { torch = !torch }
+            if (granted && camera.hasTorch) RoundButton(if (torch) Icons.Rounded.FlashOn else Icons.Rounded.FlashOff, t("Light", "الضوء"), tint = if (torch) Color(0xFFFDD663) else Color.White, back = Color(0x99000000), size = 40.dp) { torch = !torch }
         }
 
         if (!granted || broken != null) Column(Modifier.align(Alignment.Center).padding(32.dp), Arrangement.spacedBy(12.dp), Alignment.CenterHorizontally) {
@@ -183,10 +207,10 @@ fun ScanScreen(vm: FitViewModel, s: Screen.Scan) {
         }
 
         Column(Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0x8C000000)).navigationBarsPadding().padding(horizontal = 20.dp, vertical = 14.dp), Arrangement.spacedBy(14.dp), Alignment.CenterHorizontally) {
-            AnimatedVisibility(s.mode == ScanMode.LABEL && granted && !busy && outcome == null, enter = fadeIn(), exit = fadeOut()) {
+            AnimatedVisibility(s.mode == ScanMode.PACK && granted && !busy && outcome == null, enter = fadeIn(), exit = fadeOut()) {
                 Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                     listOf(t("Calories", "سعرات") to live.kcal, t("Protein", "بروتين") to live.protein, t("Carbs", "كارب") to live.carbs, t("Fat", "دهون") to live.fat).forEach { (label, ok) ->
-                        Row(Modifier.clip(CircleShape).background(if (ok) Color(0xFF30D158) else Color(0x40FFFFFF)).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
+                        Row(Modifier.clip(CircleShape).background(if (ok) Color(0xFF65D9B2) else Color(0x40FFFFFF)).padding(horizontal = 10.dp, vertical = 5.dp), verticalAlignment = Alignment.CenterVertically) {
                             if (ok) Icon(Icons.Rounded.Check, null, Modifier.size(14.dp), tint = Color.Black)
                             Text(label, style = Type.note.copy(fontWeight = FontWeight.SemiBold), color = if (ok) Color.Black else Color.White)
                         }
@@ -195,7 +219,8 @@ fun ScanScreen(vm: FitViewModel, s: Screen.Scan) {
             }
             Text(
                 if (busy) t("Looking at the picture", "جارٍ تحليل الصورة") else if (s.mode == ScanMode.FOOD) t("Fill the frame with the food and press the button", "املأ الإطار بالطعام واضغط الزر")
-                else t("Hold over the nutrition table. It reads by itself. For Arabic labels, press the button.", "وجّه الكاميرا إلى جدول القيم الغذائية وستتم القراءة تلقائيًا. للملصقات العربية اضغط الزر."),
+                else if (unknown != null) t("Now hold over the nutrition table of the same package", "وجّه الكاميرا الآن إلى جدول القيم الغذائية للعبوة نفسها")
+                else t("Hold over the barcode or the nutrition table. It reads by itself. For Arabic labels, press the button.", "وجّه الكاميرا إلى الباركود أو جدول القيم الغذائية وستتم القراءة تلقائيًا. للملصقات العربية اضغط الزر."),
                 style = Type.sub, color = Color.White, textAlign = TextAlign.Center,
             )
             Row(Modifier.fillMaxWidth(), Arrangement.SpaceEvenly, Alignment.CenterVertically) {
@@ -206,19 +231,35 @@ fun ScanScreen(vm: FitViewModel, s: Screen.Scan) {
                 ) { if (busy) CircularProgressIndicator(Modifier.size(34.dp), color = Color.Black, strokeWidth = 3.dp) }
                 Spacer(Modifier.size(44.dp))
             }
-            Segments(ScanMode.entries, s.mode, { if (it == ScanMode.FOOD) t("Food", "طعام") else t("Label", "ملصق") }, Modifier.widthIn(max = 280.dp), back = Color(0x40FFFFFF), chosen = Color(0xFF636366), ink = Color.White) { m -> again(); vm.replace(s.copy(mode = m)) }
+            Segments(ScanMode.entries, s.mode, { if (it == ScanMode.FOOD) t("Food", "طعام") else t("Package", "عبوة") }, Modifier.widthIn(max = 280.dp), back = Color(0x40FFFFFF), chosen = Color(0xFF5F6368), ink = Color.White) { m -> again(); unknown = null; vm.replace(s.copy(mode = m)) }
         }
     }
 
     when (val o = outcome) {
         is Outcome.Foods -> GuessSheet(vm, s, o, ::again)
-        is Outcome.Label -> ValuesSheet(vm, o.result, "", ::again) { food, g, src -> still?.let { vm.keepPicture(food.id, it) }; vm.log(s.meal, s.day, food, g, src); outcome = null; vm.day = s.day; vm.tab(Screen.Today) }
+        is Outcome.Label -> ValuesSheet(vm, o.result, "", unknown, ::again) { food, g, src -> still?.let { vm.keepPicture(food.id, it) }; vm.log(s.meal, s.day, food, g, src); outcome = null; vm.diary(s.day) }
+        is Outcome.Pack -> PackSheet(vm, s, o, ::again) { unknown = o.code; again() }
         is Outcome.Problem -> Sheet(::again) {
             Empty(Icons.Rounded.SearchOff, o.title, o.text)
             MainButton(t("Try again", "حاول مجددًا")) { again() }
             LinkButton(t("Search by name instead", "ابحث بالاسم بدلًا من ذلك"), Modifier.fillMaxWidth()) { vm.replace(Screen.AddFood(s.meal, s.day)) }
         }
         null -> {}
+    }
+}
+
+/** A package found by its barcode, or the way to add one that is not on the list. */
+@Composable
+internal fun PackSheet(vm: FitViewModel, s: Screen.Scan, o: Outcome.Pack, again: () -> Unit, onTable: () -> Unit) {
+    val food = o.food
+    if (food != null) FoodSheet(vm, food, o.grams, s.meal, t("Add", "أضف"), again, extra = {
+        LinkButton(t("Values differ? Scan the table", "القيم مختلفة؟ امسح الجدول"), Modifier.fillMaxWidth(), onClick = onTable)
+        if (vm.data.history.none { it.food.id == food.id }) Soft(t("Product data: Open Food Facts", "بيانات المنتجات: Open Food Facts"), Modifier.fillMaxWidth(), Type.note, TextAlign.Center)
+    }) { g, m -> vm.log(m, s.day, food, g, Source.BARCODE); vm.diary(s.day) }
+    else Sheet(again) {
+        Empty(Icons.Rounded.QrCodeScanner, t("Not on the list yet", "غير موجود في القائمة بعد"), t("Scan the nutrition table on the same package once. From then on the barcode finds it.", "امسح جدول القيم الغذائية على العبوة نفسها مرة واحدة، وبعدها سيتعرف عليها الباركود."))
+        MainButton(t("Scan the table", "امسح الجدول"), onClick = onTable)
+        LinkButton(t("Search by name instead", "ابحث بالاسم بدلًا من ذلك"), Modifier.fillMaxWidth()) { vm.replace(Screen.AddFood(s.meal, s.day)) }
     }
 }
 
@@ -236,7 +277,7 @@ internal fun GuessSheet(vm: FitViewModel, s: Screen.Scan, o: Outcome.Foods, agai
                 Chips(names.map { it.label }, setOf(food.label)) { n -> food = names.first { it.label == n } }
             }
         }, extra = { LinkButton(t("Something else, search by name", "شيء آخر، ابحث بالاسم"), Modifier.fillMaxWidth()) { vm.replace(Screen.AddFood(s.meal, s.day)) } }) { g, m ->
-            vm.log(m, s.day, food, g, Source.PHOTO); vm.day = s.day; vm.tab(Screen.Today)
+            vm.log(m, s.day, food, g, Source.PHOTO); vm.diary(s.day)
         }
     }
 }
@@ -273,12 +314,12 @@ class CameraHandle {
 
 @OptIn(ExperimentalGetImage::class)
 @Composable
-private fun CameraView(handle: CameraHandle, mode: ScanMode, onProblem: (String) -> Unit, onLabel: (LabelResult) -> Unit) {
+private fun CameraView(handle: CameraHandle, mode: ScanMode, onProblem: (String) -> Unit, onLabel: (LabelResult, String?) -> Unit) {
     val context = LocalContext.current
     val owner = LocalLifecycleOwner.current
     val view = remember { PreviewView(context).apply { layoutParams = ViewGroup.LayoutParams(-1, -1); scaleType = PreviewView.ScaleType.FILL_CENTER; implementationMode = PreviewView.ImplementationMode.COMPATIBLE } }
     val report by rememberUpdatedState(onLabel)
-    val live by rememberUpdatedState(mode == ScanMode.LABEL)
+    val live by rememberUpdatedState(mode == ScanMode.PACK)
     LaunchedEffect(Unit) {
         val frames = Executors.newSingleThreadExecutor()
         var provider: ProcessCameraProvider? = null
@@ -294,8 +335,11 @@ private fun CameraView(handle: CameraHandle, mode: ScanMode, onProblem: (String)
                 if (!live || image == null) { frame.close(); return@setAnalyzer }
                 launch(Dispatchers.Default) {
                     try {
-                        val r = LabelReader.quick(InputImage.fromMediaImage(image, frame.imageInfo.rotationDegrees))
-                        withContext(Dispatchers.Main) { report(r) }
+                        val input = InputImage.fromMediaImage(image, frame.imageInfo.rotationDegrees)
+                        val code = async { runCatching { BarcodeReader.read(input) }.getOrNull() }
+                        val r = LabelReader.quick(input)
+                        val c = code.await()
+                        withContext(Dispatchers.Main) { report(r, c) }
                     } catch (e: CancellationException) { throw e } catch (_: Exception) { /* the next frame may do better */ } finally { frame.close() }
                 }
             }

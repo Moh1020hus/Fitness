@@ -34,6 +34,20 @@ class VisionTest {
     /** Arabic digits are harder for the model, so only a result with most values is asked for. The user checks the numbers. */
     @Test fun findsArabicLabelWithArabicDigits() { val r = read("label_ar_digits.jpg"); assertTrue(r.found); assertEquals(380.0, r.per100!!.kcal, 1.0) }
 
+    /** From the picture of a package to the product on the list. */
+    @Test fun findsProductByBarcode() = runBlocking {
+        val start = System.currentTimeMillis()
+        val code = BarcodeReader.read(InputImage.fromBitmap(image("barcode.jpg"), 0))
+        assertEquals("4008400401621", code)
+        val food = app.products.find(code!!)!!
+        Log.i("VisionTest", "barcode ${System.currentTimeMillis() - start} ms $food")
+        assertEquals(539.0, food.per100.kcal, 0.5)
+        assertNull(BarcodeReader.read(InputImage.fromBitmap(image("burger.jpg"), 0)))
+        val again = System.currentTimeMillis()
+        assertTrue(app.products.search("skyr").isNotEmpty())
+        Log.i("VisionTest", "search ${System.currentTimeMillis() - again} ms")
+    }
+
     /** What the live camera uses, on one frame of each label. */
     @Test fun readsLabelsFastEnoughForTheCamera() = runBlocking {
         val seen = listOf("label_de.jpg" to 539.0, "label_de_dim.jpg" to 539.0, "label_de_sideways.jpg" to 539.0, "label_eu.jpg" to 380.0, "label_us.jpg" to 230.0).map { (name, kcal) ->

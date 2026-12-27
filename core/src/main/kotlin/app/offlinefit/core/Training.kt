@@ -49,6 +49,7 @@ data class Exercise(
 ) {
     val name get() = t(en, ExerciseArabic.names[id]?.first ?: en)
     val how get() = t(enHow, ExerciseArabic.names[id]?.second ?: enHow)
+    val muscleKeys get() = enMuscles.split(", ").map { m -> m.replaceFirstChar(Char::uppercase) }
     val muscles get() = if (Lang.arabic) enMuscles.split(", ").joinToString("، ") { ExerciseArabic.muscles[it] ?: it } else enMuscles
     fun matches(q: String) = plainArabic("$en ${ExerciseArabic.names[id]?.first} $enMuscles ${pattern.name}".lowercase()).contains(plainArabic(q.trim().lowercase()))
 }

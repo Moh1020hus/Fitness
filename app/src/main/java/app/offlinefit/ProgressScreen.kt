@@ -1,5 +1,14 @@
 package app.offlinefit
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.material3.Icon
+import androidx.compose.ui.platform.LocalContext
+import androidx.health.connect.client.PermissionController
+import androidx.lifecycle.viewModelScope
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
@@ -7,7 +16,7 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.background
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.*
 import androidx.compose.material3.Text
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.text.font.FontWeight
@@ -39,53 +48,113 @@ import kotlin.math.roundToInt
 
 private fun date(day: Long) = shortDate(day)
 
+private val spans = listOf(7, 14, 30)
+
+/** What was eaten, by day, against the plan. */
 @Composable
-fun ProgressScreen(vm: FitViewModel) {
+fun CaloriesScreen(vm: FitViewModel) {
     val d = vm.data
     val plan = vm.plan ?: return
-    Page(t("Progress", "التقدم")) {
-        val week = d.workouts.count { it.epochDay > vm.today - 7 }
-        val days = (vm.today - 13..vm.today).toList()
-        val kcal = days.map { d.totals(it).kcal }
-        val logged = kcal.filter { it > 0 }
-        Row(Modifier.height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
-            Tile(t("Workouts in 7 days", "تمارين في 7 أيام"), "$week", pal.energy, Modifier.weight(1f).fillMaxHeight())
-            Tile(t("Days with food logged", "أيام سجلت فيها الطعام"), t("${logged.size} of 14", "${logged.size} من 14"), pal.carbs, Modifier.weight(1f).fillMaxHeight())
-            Tile(t("Current weight", "الوزن الحالي"), "${(d.currentProfile?.weightKg ?: 0.0).short()} ${t("kg", "كغ")}", pal.fat, Modifier.weight(1f).fillMaxHeight())
-        }
-        WeightPanel(vm, plan)
-        Card {
-            Text(t("Calories, last 14 days", "السعرات في آخر 14 يومًا"), style = Type.head)
+    var span by rememberSaveable { mutableIntStateOf(14) }
+    val days = (vm.today - span + 1..vm.today).toList()
+    val totals = days.map { d.totals(it) }
+    val logged = totals.filter { it.kcal > 0 }
+    Page(t("Calories", "السعرات"), { vm.back() }, actions = { PlainButton(Icons.Rounded.Restaurant, t("Food today", "طعام اليوم")) { vm.diary(vm.today) } }) {
+        Segments(spans, span, { t("$it days", "$it يومًا") }) { span = it }
+        FitCard(t("Calories eaten", "السعرات المستهلكة"), t("Last $span days", "آخر $span يومًا")) {
             if (logged.isEmpty()) Soft(t("Log some food to see this.", "سجّل بعض الطعام لترى هذا.")) else {
-                Soft(t("Average ${logged.average().roundToInt().grouped()} kcal on logged days", "المعدل ${logged.average().roundToInt().grouped()} سعرة في الأيام المسجلة"))
-                Bars(days, kcal, plan.targetKcal.toDouble())
+                Column { BigNumber(logged.map { it.kcal }.average().roundToInt().grouped(), kcalUnit); Soft(t("Average on ${logged.size} logged days", "المعدل في ${logged.size} أيام مسجلة"), style = Type.note) }
+                key(span) { Bars(days, totals.map { it.kcal }, plan.targetKcal.toDouble(), kcalUnit) }
             }
         }
-        if (d.workouts.isEmpty()) Card { Text(t("Training", "التدريب"), style = Type.head); Soft(t("Finish a workout to see your records.", "أنهِ تمرينًا لترى أرقامك.")) } else {
-            Records(d.workouts)
-            var open by remember { mutableStateOf<Workout?>(null) }
-            Group(t("Workouts", "التمارين"), t("${d.workouts.size} in total", "المجموع ${d.workouts.size}")) {
-                d.workouts.takeLast(12).reversed().forEachIndexed { i, w ->
-                    if (i > 0) Divider()
-                    RowItem(w.label, sub = t("${w.setCount} sets, ${w.durationMin} min", "${w.setCount} مجموعات، ${w.durationMin} دقيقة") + if (w.volumeKg > 0) t(", ${w.volumeKg.roundToInt().grouped()} kg lifted", "، رفعت ${w.volumeKg.roundToInt().grouped()} كغ") else "", value = date(w.epochDay), chevron = true) { open = w }
-                }
+        if (logged.isNotEmpty()) {
+            FitCard(t("Protein", "البروتين"), t("Last $span days", "آخر $span يومًا")) {
+                Column { BigNumber(logged.map { it.protein }.average().roundToInt().toString(), gram); Soft(t("Average on logged days", "المعدل في الأيام المسجلة"), style = Type.note) }
+                key(span) { Bars(days, totals.map { it.protein }, plan.proteinG.toDouble(), gram) }
             }
-            open?.let { w ->
-                Sheet({ open = null }) {
-                    Column { Text(w.label, style = Type.title); Soft(date(w.epochDay)) }
-                    Group { w.exercises.forEachIndexed { i, x -> if (i > 0) Divider(); RowItem(ExerciseLibrary[x.exerciseId]?.name ?: x.exerciseId, sub = x.sets.joinToString(if (Lang.arabic) "، " else ", ") { s -> (if (s.weightKg > 0) "${s.weightKg.short()} ${t("kg", "كغ")} × " else "") + s.amount }) } }
-                    LinkButton(t("Delete this workout", "حذف هذا التمرين"), Modifier.fillMaxWidth(), color = pal.red) { vm.update { it.copy(workouts = it.workouts - w) }; open = null }
-                }
+            Group(t("Average a day", "المعدل اليومي")) {
+                RowItem(t("Carbs", "الكربوهيدرات"), value = "${logged.map { it.carbs }.average().roundToInt()} / ${plan.carbsG} $gram"); Divider()
+                RowItem(t("Fat", "الدهون"), value = "${logged.map { it.fat }.average().roundToInt()} / ${plan.fatG} $gram")
             }
         }
-        Spacer(Modifier.height(70.dp))
+        val good = days.indices.count { reached(totals[it].kcal, vm.planOn(days[it])?.targetKcal ?: plan.targetKcal) }
+        Soft(t("Goal reached on $good of $span days. A day counts when you eat between 85 and 110 percent of its target.", "تحقق الهدف في $good من $span يومًا. يُحتسب اليوم إذا أكلت بين 85 و110 بالمئة من هدفه."), Modifier.padding(horizontal = 16.dp), Type.note)
+    }
+}
+
+/** Steps, and where they come from. */
+@Composable
+fun StepsScreen(vm: FitViewModel) {
+    val d = vm.data; val context = LocalContext.current
+    var span by rememberSaveable { mutableIntStateOf(7) }
+    val days = (vm.today - span + 1..vm.today).toList()
+    val steps = days.map { vm.steps.log[it].steps.toDouble() }
+    var phone by remember { mutableStateOf(mayCount(context) && vm.steps.hasSensor) }
+    var watch by remember { mutableStateOf(false) }
+    LaunchedEffect(Unit) { watch = vm.steps.mayRead() }
+    fun connected() { vm.update { it.copy(followActivity = true) }; vm.message = t("Steps are connected", "تم ربط الخطوات") }
+    val askPhone = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) { phone = vm.steps.listen(); if (phone) connected() } else vm.message = t("Allow physical activity in the phone settings", "اسمح بالنشاط البدني في إعدادات الهاتف") }
+    val askWatch = rememberLauncherForActivityResult(PermissionController.createRequestPermissionResultContract()) { granted -> watch = Steps.NEEDED.first() in granted; if (watch) { connected(); vm.viewModelScope.launch { vm.steps.sync() } } }
+    Page(t("Steps", "الخطوات"), { vm.back() }) {
+        val today = vm.steps.log[vm.today]
+        Box(Modifier.fillMaxWidth(), Alignment.Center) {
+            Ring(today.steps / d.stepGoal.toFloat(), pal.steps, Modifier.size(170.dp), 8.dp, pal.stepsTrack) {
+                Column(horizontalAlignment = Alignment.CenterHorizontally) { Text(today.steps.grouped(), style = Type.huge.copy(fontSize = 40.sp), color = pal.steps); Soft(t("of ${d.stepGoal.grouped()}", "من ${d.stepGoal.grouped()}")) }
+            }
+        }
+        if (phone || watch) {
+            Segments(spans, span, { t("$it days", "$it يومًا") }) { span = it }
+            FitCard(t("Steps", "الخطوات"), t("Last $span days", "آخر $span يومًا")) {
+                Column { Text((steps.filter { it > 0 }.ifEmpty { listOf(0.0) }.average().roundToInt()).grouped(), style = Type.number, color = pal.accent); Soft(t("Average a day", "المعدل اليومي"), style = Type.note) }
+                key(span) { Bars(days, steps, d.stepGoal.toDouble(), t("steps", "خطوة")) }
+            }
+            Group { RowItem(t("Distance today", "المسافة اليوم"), value = "${vm.km(vm.today).short()} ${t("km", "كم")}"); Divider(); RowItem(t("Burned by moving today", "ما أحرقته بالحركة اليوم"), value = "${vm.burned(vm.today)} $kcalUnit") }
+        }
+        Group(t("Where steps come from", "مصدر الخطوات"), t("If both are on, the higher number of the day counts, so nothing is counted twice.", "إذا كان كلاهما مفعلًا يُحتسب العدد الأعلى في اليوم، فلا يُحسب شيء مرتين.")) {
+            RowItem(t("This phone", "هذا الهاتف"), sub = if (!vm.steps.hasSensor) t("This phone has no step sensor", "لا يوجد مستشعر خطوات في هذا الهاتف") else if (phone) t("Counting, also when the app is closed", "يعدّ حتى عندما يكون التطبيق مغلقًا") else t("Counts while you carry it", "يعدّ أثناء حمله"), lead = { Badge(Icons.Rounded.PhoneAndroid, pal.steps) },
+                trail = { if (phone) Icon(Icons.Rounded.CheckCircle, t("On", "مفعل"), tint = pal.energy) else if (vm.steps.hasSensor) Pill(t("Connect", "ربط")) { if (Build.VERSION.SDK_INT >= 29) askPhone.launch(Manifest.permission.ACTIVITY_RECOGNITION) else { phone = vm.steps.listen(); if (phone) connected() } } })
+            Divider(68.dp)
+            RowItem(t("Watch or band", "ساعة أو سوار"), sub = if (vm.steps.shares) t("Through Health Connect, which most watch apps can write to", "عبر Health Connect الذي تدعمه معظم تطبيقات الساعات") else t("Needs Health Connect, which this phone does not have", "يحتاج إلى Health Connect غير الموجود على هذا الهاتف"), lead = { Badge(Icons.Rounded.Watch, pal.steps) },
+                trail = { if (watch) Icon(Icons.Rounded.CheckCircle, t("On", "مفعل"), tint = pal.energy) else if (vm.steps.shares) Pill(t("Connect", "ربط")) { runCatching { askWatch.launch(Steps.NEEDED.toSet()) } } })
+        }
+        Group(note = t("The daily target starts lower in the morning and grows with every step and workout. Switched off, it uses the activity level from your details.", "يبدأ الهدف اليومي أقل في الصباح ويزداد مع كل خطوة وتمرين. عند إيقافه يُستخدم مستوى النشاط من بياناتك.")) {
+            SwitchRow(t("Match calories to my activity", "ضبط السعرات حسب نشاطي"), null, d.followActivity) { on -> vm.update { it.copy(followActivity = on) } }
+            Divider()
+            RowItem(t("Goal a day", "الهدف اليومي"), trail = { Stepper(d.stepGoal.grouped(), t("Fewer steps", "خطوات أقل"), t("More steps", "خطوات أكثر"), { vm.update { it.copy(stepGoal = (it.stepGoal - 500).coerceAtLeast(1000)) } }, { vm.update { it.copy(stepGoal = (it.stepGoal + 500).coerceAtMost(40_000)) } }) })
+        }
     }
 }
 
 @Composable
-private fun Tile(label: String, value: String, color: Color, modifier: Modifier) = Column(modifier.clip(RoundedCornerShape(22.dp)).background(pal.card).padding(14.dp), Arrangement.SpaceBetween) {
-    Box(Modifier.size(22.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(color)); Spacer(Modifier.height(8.dp))
-    Text(value, style = Type.title.copy(fontSize = 20.sp), maxLines = 1); Soft(label, style = Type.note)
+fun WeightScreen(vm: FitViewModel) = Page(t("Weight", "الوزن"), { vm.back() }) { vm.plan?.let { WeightPanel(vm, it) } }
+
+/** Finished workouts and best lifts. */
+@Composable
+fun WorkoutsScreen(vm: FitViewModel) {
+    val d = vm.data
+    var open by remember { mutableStateOf<Workout?>(null) }
+    Page(t("Workouts", "التمارين"), { vm.back() }) {
+        if (d.workouts.isEmpty()) Empty(Icons.Rounded.FitnessCenter, t("No workouts yet", "لا توجد تمارين بعد"), t("Finish a workout to see your records.", "أنهِ تمرينًا لترى أرقامك.")) else {
+            // Minutes, week by week
+            val day = vm.today; val monday = day - (java.time.LocalDate.ofEpochDay(day).dayOfWeek.value - 1)
+            val weeks = (7 downTo 0).map { monday - it * 7L }
+            FitCard(t("Minutes a week", "الدقائق في الأسبوع"), t("Last 8 weeks", "آخر 8 أسابيع")) { Bars(weeks, weeks.map { w -> d.workouts.filter { it.epochDay in w..w + 6 }.sumOf { it.durationMin }.toDouble() }, null, t("min", "دقيقة")) }
+            Records(d.workouts)
+            Group(t("${d.workouts.size} workouts", "${d.workouts.size} تمارين")) {
+                d.workouts.takeLast(30).reversed().forEachIndexed { i, w ->
+                    if (i > 0) Divider()
+                    RowItem(w.label, sub = t("${setsText(w.setCount)}, ${w.durationMin} min", "${w.setCount} مجموعات، ${w.durationMin} دقيقة") + if (w.volumeKg > 0) t(", ${w.volumeKg.roundToInt().grouped()} kg lifted", "، رفعت ${w.volumeKg.roundToInt().grouped()} كغ") else "", value = date(w.epochDay), chevron = true) { open = w }
+                }
+            }
+        }
+    }
+    open?.let { w ->
+        Sheet({ open = null }) {
+            Column { Text(w.label, style = Type.title); Soft(date(w.epochDay)) }
+            Group { w.exercises.forEachIndexed { i, x -> if (i > 0) Divider(); RowItem(ExerciseLibrary[x.exerciseId]?.name ?: x.exerciseId, sub = x.sets.joinToString(if (Lang.arabic) "، " else ", ") { s -> (if (s.weightKg > 0) "${s.weightKg.short()} ${t("kg", "كغ")} × " else "") + s.amount }, lead = { ExerciseLibrary[x.exerciseId]?.let { MoveBadge(it) } }) } }
+            LinkButton(t("Delete this workout", "حذف هذا التمرين"), Modifier.fillMaxWidth(), color = pal.red) { vm.update { it.copy(workouts = it.workouts - w) }; open = null }
+        }
+    }
 }
 
 @Composable
@@ -116,15 +185,14 @@ private fun WeightPanel(vm: FitViewModel, plan: WeightPlan) {
     var text by rememberSaveable { mutableStateOf("") }
     var all by rememberSaveable { mutableStateOf(false) }
     val kg = text.num()?.takeIf { it in 30.0..300.0 }
-    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Group(t("Weight", "الوزن")) {
+    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        Group {
             NumberRow(t("Today", "اليوم"), text, t("kg", "كغ")) { text = it }
-            MainButton(t("Save weight", "حفظ الوزن"), Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), enabled = kg != null, quiet = true) { vm.update { it.withWeighIn(WeighIn(vm.today, kg!!)) }; text = "" }
+            MainButton(t("Save weight", "حفظ الوزن"), Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), enabled = kg != null, quiet = true) { vm.update { it.withWeighIn(WeighIn(vm.today, kg!!)) }; text = ""; vm.message = t("Weight saved", "تم حفظ الوزن") }
         }
-        Card {
+        FitCard(t("Trend", "الاتجاه"), t("Line: trend. Dots: weigh-ins.", "الخط: الاتجاه. النقاط: القياسات.")) {
             if (d.weighIns.size > 1) {
                 Lines(WeightTrend.smooth(d.weighIns), d.weighIns, t("kg", "كغ"))
-                Soft(t("Line: trend. Dots: weigh-ins.", "الخط: الاتجاه. النقاط: القياسات."), style = Type.note)
             }
             val rate = WeightTrend.kgPerWeek(d.weighIns, vm.today)
             if (rate == null) Soft(t("Weigh in at least 4 times over 2 weeks and the app checks whether your plan works.", "سجّل وزنك 4 مرات على الأقل خلال أسبوعين ليتحقق التطبيق من نجاح خطتك."))
@@ -148,9 +216,9 @@ private fun WeightPanel(vm: FitViewModel, plan: WeightPlan) {
     }
 }
 
-// Charts. Series blue and its dark step come from a palette checked for colour blindness.
+// Charts
 
-@Composable private fun series() = if (pal.dark) Color(0xFF338CED) else Color(0xFF257DE0)
+@Composable private fun series() = pal.accent
 
 private fun ticks(lo: Double, hi: Double): List<Double> {
     val raw = (hi - lo).coerceAtLeast(1e-6) / 3
@@ -199,17 +267,17 @@ private fun Lines(line: List<WeighIn>, dots: List<WeighIn>?, unit: String) {
 }
 
 @Composable
-private fun Bars(days: List<Long>, values: List<Double>, target: Double) {
-    val color = series(); val ink = pal.soft; val grid = pal.line
+private fun Bars(days: List<Long>, values: List<Double>, target: Double?, unit: String) {
+    val color = series(); val ink = pal.soft; val grid = pal.line; val surface = pal.card
     val measure = rememberTextMeasurer(); val style = Type.tiny.copy(color = ink)
     var touch by remember { mutableStateOf<Float?>(null) }
     var width by remember { mutableFloatStateOf(1f) }
-    val targetText = t("Target ${target.roundToInt().grouped()}", "الهدف ${target.roundToInt().grouped()}")
-    val steps = ticks(0.0, maxOf(target, values.max()))
+    val targetText = target?.let { t("Target ${it.roundToInt().grouped()}", "الهدف ${it.roundToInt().grouped()}") }
+    val steps = ticks(0.0, maxOf(target ?: 1.0, values.max()))
     val left = with(androidx.compose.ui.platform.LocalDensity.current) { (steps.maxOf { measure.measure(it.roundToInt().grouped(), style).size.width } + 8.dp.toPx()) }
     val at = touch?.let { ((it - left) / ((width - left) / days.size)).toInt().coerceIn(days.indices) } ?: days.lastIndex
-    Text("${date(days[at])}: ${values[at].roundToInt().grouped()} $kcalUnit", style = Type.sub.copy(fontWeight = FontWeight.SemiBold))
-    Canvas(Modifier.fillMaxWidth().height(170.dp).scrub { touch = it }.semantics { contentDescription = t("Calories per day against a target of ${target.roundToInt()}", "السعرات يوميًا مقابل هدف ${target.roundToInt()}") }) {
+    Text("${date(days[at])}: ${values[at].roundToInt().grouped()} $unit", style = Type.sub.copy(fontWeight = FontWeight.SemiBold))
+    Canvas(Modifier.fillMaxWidth().height(170.dp).scrub { touch = it }.semantics { contentDescription = (targetText?.let { "$it. " } ?: "") + "${date(days.last())}: ${values.last().roundToInt()} $unit" }) {
         width = size.width
         val bottom = size.height - 20.dp.toPx(); val top = 14.dp.toPx(); val slot = (size.width - left) / days.size; val bar = minOf(24.dp.toPx(), slot * 0.7f)
         fun y(v: Double) = (bottom - v / steps.last() * (bottom - top)).toFloat()
@@ -223,8 +291,12 @@ private fun Bars(days: List<Long>, values: List<Double>, target: Double) {
                 drawPath(Path().apply { addRoundRect(RoundRect(androidx.compose.ui.geometry.Rect(Offset(x, y(v)), Size(bar, bottom - y(v))), topLeft = r, topRight = r)) }, color.copy(alpha = if (touch == null || i == at) 1f else 0.45f))
             }
         }
-        drawLine(ink, Offset(left, y(target)), Offset(size.width, y(target)), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
-        val m = measure.measure(targetText, style); drawText(m, topLeft = Offset(size.width - m.size.width, y(target) - m.size.height - 1.dp.toPx()))
+        if (target != null) {
+            drawLine(ink, Offset(left, y(target)), Offset(size.width, y(target)), 1.5.dp.toPx(), pathEffect = PathEffect.dashPathEffect(floatArrayOf(6.dp.toPx(), 4.dp.toPx())))
+            // The words sit on a patch of the card, so that bars behind them do not make them hard to read.
+            val m = measure.measure(targetText!!, style); val at0 = Offset(size.width - m.size.width, y(target) - m.size.height - 3.dp.toPx())
+            drawRoundRect(surface.copy(alpha = 0.85f), at0 - Offset(6f, 2f), Size(m.size.width + 6f, m.size.height + 4f), CornerRadius(6f)); drawText(m, topLeft = at0)
+        }
         drawText(measure.measure(date(days.first()), style), topLeft = Offset(left, bottom + 4.dp.toPx()))
         measure.measure(date(days.last()), style).let { drawText(it, topLeft = Offset(size.width - it.size.width, bottom + 4.dp.toPx())) }
     }

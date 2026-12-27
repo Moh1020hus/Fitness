@@ -1,5 +1,13 @@
 package app.offlinefit
 
+import android.Manifest
+import android.os.Build
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.foundation.background
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.*
@@ -38,7 +46,7 @@ fun PlannedExercise.describe(): String {
 private fun names(list: List<PlannedExercise>, n: Int = 3) = list.take(n).mapNotNull { ExerciseLibrary[it.exerciseId]?.name }.joinToString(if (Lang.arabic) "، " else ", ") + if (list.size > n) t(" and ${list.size - n} more", " و${list.size - n} غيرها") else ""
 private fun minutesText(m: Int) = t("$m min", "$m دقيقة")
 
-private fun groupColor(g: IdeaGroup, p: Palette) = when (g) { IdeaGroup.CALISTHENICS -> p.carbs; IdeaGroup.LEGS -> p.energy; IdeaGroup.PUSH_PULL -> p.protein; IdeaGroup.CORE -> p.fat; IdeaGroup.CARDIO -> Color(0xFFFF3B30); IdeaGroup.MOBILITY -> Color(0xFFAF52DE) }
+private fun groupColor(g: IdeaGroup, p: Palette) = when (g) { IdeaGroup.CALISTHENICS -> p.carbs; IdeaGroup.LEGS -> p.energy; IdeaGroup.PUSH_PULL -> p.protein; IdeaGroup.CORE -> p.fat; IdeaGroup.CARDIO -> p.red; IdeaGroup.MOBILITY -> if (p.dark) Color(0xFFD7AEFB) else Color(0xFF8430CE) }
 private fun groupIcon(g: IdeaGroup): ImageVector = when (g) { IdeaGroup.CALISTHENICS -> Icons.Rounded.SportsGymnastics; IdeaGroup.LEGS -> Icons.AutoMirrored.Rounded.DirectionsRun; IdeaGroup.PUSH_PULL -> Icons.Rounded.FitnessCenter; IdeaGroup.CORE -> Icons.Rounded.Bolt; IdeaGroup.CARDIO -> Icons.Rounded.LocalFireDepartment; IdeaGroup.MOBILITY -> Icons.Rounded.SelfImprovement }
 
 @Composable
@@ -50,7 +58,7 @@ fun TrainScreen(vm: FitViewModel) {
     var day by remember { mutableStateOf<PlannedDay?>(null) }
     val equipment = plan?.equipment ?: Equipment.NONE
     val today = remember(d.workouts, equipment, vm.today) { WorkoutIdeas.suggest(d.workouts, equipment, plan?.level ?: Level.BEGINNER, vm.today) }
-    Page(t("Training", "التدريب")) {
+    Page(t("Training", "التدريب"), end = 96.dp) {
         d.draft?.let { w ->
             Card {
                 Text(t("${w.label} is not finished", "لم تكتمل: ${w.label}"), style = Type.head)
@@ -71,7 +79,7 @@ fun TrainScreen(vm: FitViewModel) {
             }
         }
         Column {
-            Text(t("Suggested for today", "مقترح لليوم"), Modifier.padding(horizontal = 4.dp).padding(bottom = 8.dp), style = Type.title)
+            Section(t("Suggested for today", "مقترح لليوم"), Modifier.padding(bottom = 10.dp))
             Row(Modifier.horizontalScroll(rememberScrollState()).height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp)) {
                 today.forEach { (x, why) -> IdeaCard(x, why, Modifier.width(230.dp).fillMaxHeight()) { idea = x to why } }
             }
@@ -94,7 +102,6 @@ fun TrainScreen(vm: FitViewModel) {
                 RowItem(p.label, sub = t("${p.days.size} days a week", "${p.days.size} أيام في الأسبوع"), trail = { RoundButton(Icons.Rounded.DeleteOutline, t("Delete ${p.label}", "حذف ${p.label}"), tint = pal.red) { vm.update { it.copy(otherPlans = it.otherPlans - p) } } }) { vm.update { it.withActivePlan(p) } }
             }
         }
-        Spacer(Modifier.height(70.dp))
     }
     idea?.let { (x, why) -> IdeaSheet(vm, x, why) { idea = null } }
     day?.let { x -> Sheet({ day = null }) { Text(x.label, style = Type.title); ExerciseRows(x.exercises); MainButton(t("Start workout", "ابدأ التمرين"), icon = Icons.Rounded.PlayArrow, enabled = d.draft == null) { day = null; vm.startWorkout(x) } } }
@@ -109,7 +116,7 @@ fun TrainScreen(vm: FitViewModel) {
 
 @Composable
 private fun IdeaCard(x: WorkoutIdea, why: String?, modifier: Modifier = Modifier, onClick: () -> Unit) =
-    Column(modifier.press(onClick = onClick).clip(RoundedCornerShape(22.dp)).background(pal.card).padding(16.dp), Arrangement.spacedBy(8.dp)) {
+    Column(modifier.press(onClick = onClick).clip(RoundedCornerShape(12.dp)).background(pal.card).padding(16.dp), Arrangement.spacedBy(8.dp)) {
         Badge(groupIcon(x.group), groupColor(x.group, pal), 40.dp)
         Text(x.name, style = Type.head)
         Soft("${minutesText(x.minutes)}${if (Lang.arabic) "، " else ", "}${x.equipment.label}", style = Type.note)
@@ -119,17 +126,39 @@ private fun IdeaCard(x: WorkoutIdea, why: String?, modifier: Modifier = Modifier
 @Composable
 private fun Rows(list: List<PlannedExercise>) {
     var info by remember { mutableStateOf<Exercise?>(null) }
-    list.forEachIndexed { i, x -> if (i > 0) Divider(); val e = ExerciseLibrary[x.exerciseId]; RowItem(e?.name ?: x.exerciseId, sub = x.describe(), trail = { Icon(Icons.Rounded.Info, t("How to", "الطريقة"), Modifier.size(22.dp), tint = pal.accent) }) { info = e } }
+    list.forEachIndexed { i, x -> if (i > 0) Divider(); val e = ExerciseLibrary[x.exerciseId]; RowItem(e?.name ?: x.exerciseId, sub = x.describe(), lead = { e?.let { MoveBadge(it) } }, trail = { Icon(Icons.Rounded.PlayCircle, t("How to", "الطريقة"), Modifier.size(24.dp), tint = pal.accent) }) { info = e } }
     info?.let { e -> HowTo(e) { info = null } }
 }
 @Composable private fun ExerciseRows(list: List<PlannedExercise>) = Group { Rows(list) }
 
-/** How an exercise is done. */
 @Composable
-private fun HowTo(e: Exercise, close: () -> Unit) = Sheet(close) {
-    Column { Text(e.name, style = Type.title); Soft(e.muscles) }
+internal fun HowTo(e: Exercise, close: () -> Unit) = Sheet(close) { Explained(e) }
+
+/** How an exercise is done: the moving figure, its key positions, and the words. */
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun ColumnScope.Explained(e: Exercise) {
+    val context = LocalContext.current
+    val shape = RoundedCornerShape(12.dp)
+    Column { Text(e.name, style = Type.title); Soft("${e.equipment.label}${if (Lang.arabic) "، " else ", "}${e.minLevel.label}") }
+    MoveView(e, Modifier.fillMaxWidth().height(250.dp).clip(shape), back = pal.card)
+    Row(Modifier.fillMaxWidth(), Arrangement.SpaceBetween, Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(12.dp).clip(CircleShape).background(muscleColor(pal))); Spacer(Modifier.width(8.dp)); Text(e.muscles, style = Type.sub) }
+        Soft(t("Tap to pause", "اضغط للإيقاف"), style = Type.note)
+    }
+    val n = remember(e.id) { poseCount(context, e) }
+    if (n > 1) Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Section(t("Step by step", "خطوة بخطوة"))
+        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            repeat(minOf(n, 4)) { i ->
+                Box(Modifier.weight(1f).height(if (n > 2) 104.dp else 140.dp).clip(shape)) {
+                    MoveStill(e, i, Modifier.fillMaxSize(), pal.card)
+                    Box(Modifier.padding(8.dp).size(24.dp).clip(CircleShape).background(pal.fill), Alignment.Center) { Text("${i + 1}", style = Type.note) }
+                }
+            }
+        }
+    }
     Card { Text(e.how) }
-    Soft("${e.equipment.label}${if (Lang.arabic) "، " else ", "}${e.minLevel.label}", Modifier.padding(horizontal = 16.dp), Type.note)
 }
 
 @Composable
@@ -208,7 +237,7 @@ fun EditPlanScreen(vm: FitViewModel, first: TrainingPlan) {
                     RoundButton(Icons.Rounded.DeleteOutline, t("Delete ${d.label}", "حذف ${d.label}"), tint = pal.red) { set(plan.copy(days = plan.days.filterIndexed { k, _ -> k != i })) }
                     Spacer(Modifier.width(8.dp))
                 }
-                d.exercises.forEachIndexed { k, x -> Divider(); RowItem(ExerciseLibrary[x.exerciseId]?.name ?: x.exerciseId, sub = x.describe(), chevron = true) { editing = i to k } }
+                d.exercises.forEachIndexed { k, x -> Divider(); RowItem(ExerciseLibrary[x.exerciseId]?.name ?: x.exerciseId, sub = x.describe(), lead = { ExerciseLibrary[x.exerciseId]?.let { MoveBadge(it) } }, chevron = true) { editing = i to k } }
                 Divider()
                 RowItem(t("Add exercise", "إضافة تمرين"), color = pal.accent, lead = { Icon(Icons.Rounded.AddCircle, null, tint = pal.accent) }) { picking = i }
             }
@@ -243,6 +272,7 @@ private fun default(e: Exercise) = when (e.measure) {
 private fun DoseSheet(x: PlannedExercise, up: Boolean, down: Boolean, close: () -> Unit, onMove: (Int) -> Unit, onRemove: () -> Unit, onChange: (PlannedExercise) -> Unit) = Sheet(close) {
     val e = ExerciseLibrary[x.exerciseId] ?: return@Sheet
     val step = if (e.measure == Measure.REPS) 1 else 5
+    MoveView(e, Modifier.fillMaxWidth().height(170.dp).clip(RoundedCornerShape(12.dp)), back = pal.card)
     Column { Text(e.name, style = Type.title); Soft(e.how) }
     Group {
         @Composable fun line(label: String, value: String, minus: () -> Unit, plus: () -> Unit) = RowItem(label, trail = { Stepper(value, t("Less: $label", "أقل: $label"), t("More: $label", "أكثر: $label"), minus, plus) })
@@ -262,6 +292,8 @@ private fun DoseSheet(x: PlannedExercise, up: Boolean, down: Boolean, close: () 
 
 @Composable
 private fun ExercisePicker(chosen: Set<String>, close: () -> Unit, onToggle: (Exercise) -> Unit) = Sheet(close) {
+    var info by remember { mutableStateOf<Exercise?>(null) }
+    info?.let { HowTo(it) { info = null } }
     var query by rememberSaveable { mutableStateOf("") }
     var gear by rememberSaveable { mutableStateOf<Equipment?>(null) }
     Text(t("Choose exercises", "اختر التمارين"), style = Type.title)
@@ -272,7 +304,7 @@ private fun ExercisePicker(chosen: Set<String>, close: () -> Unit, onToggle: (Ex
     Pattern.entries.forEach { p ->
         val some = list.filter { it.pattern == p }
         if (some.isNotEmpty()) Group(p.label) {
-            some.forEachIndexed { i, e -> if (i > 0) Divider(); RowItem(e.name, sub = "${e.muscles}${if (Lang.arabic) "، " else ", "}${e.equipment.label}", trail = { Icon(if (e.id in chosen) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, null, tint = pal.accent) }) { onToggle(e) } }
+            some.forEachIndexed { i, e -> if (i > 0) Divider(); RowItem(e.name, sub = "${e.muscles}${if (Lang.arabic) "، " else ", "}${e.equipment.label}", lead = { Box(Modifier.press { info = e }.semantics { contentDescription = t("How to: ${e.name}", "الطريقة: ${e.name}") }) { MoveBadge(e) } }, trail = { Icon(if (e.id in chosen) Icons.Rounded.CheckCircle else Icons.Rounded.AddCircleOutline, null, tint = pal.accent) }) { onToggle(e) } }
         }
     }
     if (list.isEmpty()) Empty(Icons.Rounded.SearchOff, t("Nothing found", "لا نتائج"), t("Try another word.", "جرّب كلمة أخرى."))
@@ -282,17 +314,26 @@ private fun ExercisePicker(chosen: Set<String>, close: () -> Unit, onToggle: (Ex
 fun WorkoutScreen(vm: FitViewModel) {
     val draft = vm.data.draft
     val day = vm.data.draftDay ?: vm.data.trainingPlan?.days?.firstOrNull { it.name == draft?.dayName }
-    if (draft == null || day == null) { LaunchedEffect(Unit) { vm.update { it.copy(draft = null, draftDay = null) }; vm.back() }; return }
+    if (draft == null || day == null) {
+        // This is also drawn while the page slides out after the last set, when the workout is already saved.
+        LaunchedEffect(Unit) { if (vm.screen == Screen.WorkoutNow) { vm.update { it.copy(draft = null, draftDay = null) }; vm.back() } }
+        return
+    }
     val view = LocalView.current
     DisposableEffect(Unit) { view.keepScreenOn = true; onDispose { view.keepScreenOn = false } }
     val haptic = LocalHapticFeedback.current
-    var restUntil by rememberSaveable { mutableLongStateOf(0L) }
-    var restAll by rememberSaveable { mutableIntStateOf(1) }
+    val context = LocalContext.current
+    val restUntil = Rest.until
     var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
     LaunchedEffect(restUntil) {
-        while (restUntil > System.currentTimeMillis()) { now = System.currentTimeMillis(); delay(250) }
-        if (restUntil > 0) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); restUntil = 0 }
+        // The alarm ends the rest and rings. This loop only draws the countdown, and tidies up if the alarm is late.
+        while (restUntil > System.currentTimeMillis()) { now = System.currentTimeMillis(); delay(200) }
+        now = System.currentTimeMillis()
+        if (restUntil > 0) { haptic.performHapticFeedback(HapticFeedbackType.LongPress); delay(3000); if (Rest.until == restUntil) Rest.over(context) }
     }
+    // The timer is also shown outside the app, which needs permission from Android 13 on.
+    val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {}
+    LaunchedEffect(Unit) { if (Build.VERSION.SDK_INT >= 33 && !Notices.allowed(context)) ask.launch(Manifest.permission.POST_NOTIFICATIONS) }
     fun log(id: String, change: (List<SetLog>) -> List<SetLog>) = vm.update { d ->
         val w = d.draft ?: return@update d
         val sets = change(w.exercises.firstOrNull { it.exerciseId == id }?.sets.orEmpty())
@@ -308,7 +349,7 @@ fun WorkoutScreen(vm: FitViewModel) {
             MainButton(t("Finish workout", "إنهاء التمرين"), enabled = draft.exercises.isNotEmpty()) {
                 val order = day.exercises.map { it.exerciseId }
                 vm.update { d -> d.copy(draft = null, draftDay = null, workouts = d.workouts + draft.copy(exercises = draft.exercises.sortedBy { order.indexOf(it.exerciseId) }, durationMin = (nowMinute() - draft.durationMin).coerceIn(1, 300))) }
-                vm.message = t("Workout saved", "تم حفظ التمرين"); vm.tab(Screen.Progress)
+                vm.message = t("Workout saved", "تم حفظ التمرين"); Rest.stop(context); vm.tab(Screen.Home); vm.open(Screen.Workouts)
             }
         }) {
             Box(Modifier.fillMaxWidth().height(8.dp).clip(CircleShape).background(pal.fill)) { Box(Modifier.fillMaxWidth(done / all.toFloat()).fillMaxHeight().clip(CircleShape).background(pal.energy)) }
@@ -321,10 +362,9 @@ fun WorkoutScreen(vm: FitViewModel) {
                     val sets = draft.exercises.firstOrNull { it.exerciseId == x.exerciseId }?.sets.orEmpty()
                     val unit = when (e.measure) { Measure.REPS -> t("Reps", "تكرارات"); Measure.SECONDS -> t("Seconds", "ثوانٍ"); Measure.MINUTES -> t("Minutes", "دقائق") }
                     Group {
-                        RowItem(e.name, sub = x.describe() + if (x.restSec > 0) t(", rest ${x.restSec} s", "، راحة ${x.restSec} ث") else "", trail = {
-                            if (sets.size >= x.sets) Icon(Icons.Rounded.CheckCircle, t("Done", "تم"), tint = pal.energy)
-                            RoundButton(Icons.Rounded.QuestionMark, t("How to: ${e.name}", "الطريقة: ${e.name}")) { info = e }
-                        })
+                        RowItem(e.name, sub = x.describe() + if (x.restSec > 0) t(", rest ${x.restSec} s", "، راحة ${x.restSec} ث") else "", lead = { MoveBadge(e, 60.dp) }, trail = {
+                            Icon(if (sets.size >= x.sets) Icons.Rounded.CheckCircle else Icons.Rounded.PlayCircle, t("How to: ${e.name}", "الطريقة: ${e.name}"), tint = if (sets.size >= x.sets) pal.energy else pal.accent)
+                        }) { info = e }
                         Text(next.advice, Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp), style = Type.sub, color = pal.accent)
                         sets.forEachIndexed { i, s ->
                             Divider()
@@ -339,7 +379,7 @@ fun WorkoutScreen(vm: FitViewModel) {
                         MainButton(if (sets.size >= x.sets) t("Log an extra set", "مجموعة إضافية") else t("Set ${sets.size + 1} done", "أنهيت المجموعة ${sets.size + 1}"), Modifier.padding(12.dp), enabled = n > 0, quiet = true, icon = Icons.Rounded.Check) {
                             haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                             log(x.exerciseId) { it + SetLog(n, kg.num() ?: 0.0) }
-                            if (x.restSec > 0) { now = System.currentTimeMillis(); restAll = x.restSec; restUntil = now + x.restSec * 1000L }
+                            if (x.restSec > 0) Rest.start(context, x.restSec)
                         }
                     }
                 }
@@ -347,17 +387,19 @@ fun WorkoutScreen(vm: FitViewModel) {
             LinkButton(t("Discard workout", "إلغاء التمرين"), Modifier.fillMaxWidth(), color = pal.red) { discard = true }
         }
         if (restUntil > now) Row(
-            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 16.dp).padding(bottom = 92.dp).fillMaxWidth().clip(RoundedCornerShape(26.dp)).background(if (pal.dark) Color(0xFF2C2C2E) else Color(0xFF1C1C1E)).padding(horizontal = 16.dp, vertical = 8.dp),
-            Arrangement.spacedBy(14.dp), Alignment.CenterVertically,
+            Modifier.align(Alignment.BottomCenter).navigationBarsPadding().padding(horizontal = 12.dp).padding(bottom = 84.dp).fillMaxWidth().shadow(8.dp, RoundedCornerShape(16.dp)).clip(RoundedCornerShape(16.dp)).background(pal.fill).padding(horizontal = 14.dp, vertical = 10.dp),
+            Arrangement.spacedBy(10.dp), Alignment.CenterVertically,
         ) {
             val left = ((restUntil - now) / 1000 + 1).toInt()
-            Ring(left / restAll.toFloat(), Color(0xFF30D158), Modifier.size(40.dp), 5.dp)
-            Text(t("Rest $left s", "راحة $left ث"), Modifier.weight(1f), style = Type.head, color = Color.White)
-            LinkButton(t("Skip", "تخطي"), color = Color(0xFF30D158)) { restUntil = 0; now = System.currentTimeMillis() }
+            Ring(left / Rest.all.toFloat(), pal.steps, Modifier.size(56.dp), 5.dp, pal.stepsTrack) { Icon(Icons.Rounded.Timer, null, Modifier.size(22.dp), tint = pal.steps) }
+            Column(Modifier.weight(1f)) { Text("%d:%02d".format(java.util.Locale.US, left / 60, left % 60), style = Type.number); Soft(t("Rest", "راحة"), style = Type.note) }
+            Pill("−15") { Rest.add(context, -15) }
+            Pill("+15") { Rest.add(context, 15) }
+            LinkButton(t("Skip", "تخطي")) { Rest.stop(context) }
         }
     }
     info?.let { HowTo(it) { info = null } }
-    if (discard) Ask(t("Discard this workout?", "إلغاء هذا التمرين؟"), t("The sets you logged today will be lost.", "ستفقد المجموعات التي سجلتها اليوم."), t("Discard", "إلغاء التمرين"), { vm.back(); vm.update { it.copy(draft = null, draftDay = null) } }) { discard = false }
+    if (discard) Ask(t("Discard this workout?", "إلغاء هذا التمرين؟"), t("The sets you logged today will be lost.", "ستفقد المجموعات التي سجلتها اليوم."), t("Discard", "إلغاء التمرين"), { Rest.stop(context); vm.back(); vm.update { it.copy(draft = null, draftDay = null) } }) { discard = false }
 }
 
 /** Bodyweight moves that people do with a belt or vest once they get easy. */

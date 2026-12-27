@@ -4,6 +4,7 @@ import android.graphics.BitmapFactory
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowLeft
@@ -40,7 +41,7 @@ fun dayName(day: Long, today: Long): String = when (day) {
 }
 
 private fun mealColor(m: Meal, p: Palette) = when (m) { Meal.BREAKFAST -> p.fat; Meal.LUNCH -> p.energy; Meal.DINNER -> p.carbs; Meal.SNACK -> p.protein }
-private fun mealIcon(m: Meal) = when (m) { Meal.BREAKFAST -> Icons.Rounded.WbSunny; Meal.LUNCH -> Icons.Rounded.LunchDining; Meal.DINNER -> Icons.Rounded.NightsStay; Meal.SNACK -> Icons.Rounded.Cookie }
+fun mealIcon(m: Meal) = when (m) { Meal.BREAKFAST -> Icons.Rounded.WbSunny; Meal.LUNCH -> Icons.Rounded.LunchDining; Meal.DINNER -> Icons.Rounded.NightsStay; Meal.SNACK -> Icons.Rounded.Cookie }
 
 /** The user's own photo of a food, or its first letter. */
 @Composable
@@ -48,7 +49,7 @@ fun FoodPicture(vm: FitViewModel, foodId: String?, name: String, size: Dp = 44.d
     val picture by produceState<androidx.compose.ui.graphics.ImageBitmap?>(null, foodId, vm.data.history.size) {
         value = foodId?.let { id -> withContext(Dispatchers.IO) { vm.picture(id).takeIf { it.exists() }?.let { BitmapFactory.decodeFile(it.path)?.asImageBitmap() } } }
     }
-    val shape = RoundedCornerShape(size * 0.27f)
+    val shape = CircleShape
     val p = picture
     if (p != null) Image(p, null, Modifier.size(size).clip(shape), contentScale = ContentScale.Crop)
     else {
@@ -58,26 +59,26 @@ fun FoodPicture(vm: FitViewModel, foodId: String?, name: String, size: Dp = 44.d
 }
 
 @Composable
-fun TodayScreen(vm: FitViewModel) {
-    val plan = vm.plan ?: return
+fun DiaryScreen(vm: FitViewModel) {
     val day = vm.day
+    val plan = vm.planOn(day) ?: return
     val entries = vm.data.on(day)
     val sum = entries.map { it.nutrients }.total()
     val suggestions = remember(day, vm.data, vm.shuffles.toMap(), Lang.arabic) { if (day >= vm.today) vm.suggestions(day) else emptyList() }
     var idea by remember { mutableStateOf<MealSuggestion?>(null) }
     var entry by remember { mutableStateOf<FoodEntry?>(null) }
 
-    Page(dayName(day, vm.today), above = shortDate(day), actions = {
-        RoundButton(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, t("Day before", "اليوم السابق"), mirror = true) { vm.day = day - 1 }
-        RoundButton(Icons.AutoMirrored.Rounded.KeyboardArrowRight, t("Day after", "اليوم التالي"), mirror = true) { vm.day = day + 1 }
-        RoundButton(Icons.Rounded.History, t("Food history", "سجل الأطعمة")) { vm.open(Screen.History) }
+    Page(dayName(day, vm.today), { vm.back() }, above = shortDate(day), actions = {
+        PlainButton(Icons.AutoMirrored.Rounded.KeyboardArrowLeft, t("Day before", "اليوم السابق")) { vm.day = day - 1 }
+        PlainButton(Icons.AutoMirrored.Rounded.KeyboardArrowRight, t("Day after", "اليوم التالي")) { vm.day = day + 1 }
+        PlainButton(Icons.Rounded.History, t("Food history", "سجل الأطعمة")) { vm.open(Screen.History) }
     }) {
         Card {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(20.dp)) {
-                Ring((sum.kcal / plan.targetKcal).toFloat(), pal.energy, Modifier.size(148.dp), 17.dp) {
+                Ring((sum.kcal / plan.targetKcal).toFloat(), pal.energy, Modifier.size(140.dp), 8.dp, pal.energyTrack) {
                     val left = plan.targetKcal - sum.kcal.roundToInt()
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                        Text(kotlin.math.abs(left).grouped(), style = Type.number.copy(fontSize = 29.sp))
+                        Text(kotlin.math.abs(left).grouped(), style = Type.number.copy(fontSize = 32.sp), color = pal.energy)
                         Soft(if (left >= 0) t("kcal left", "سعرة متبقية") else t("kcal over", "سعرة زائدة"), style = Type.note)
                     }
                 }
@@ -87,20 +88,22 @@ fun TodayScreen(vm: FitViewModel) {
                     MacroBar(t("Fat", "دهون"), sum.fat, plan.fatG, pal.fat)
                 }
             }
-            Soft(t("${sum.kcal.roundToInt().grouped()} of ${plan.targetKcal.grouped()} kcal eaten", "أكلت ${sum.kcal.roundToInt().grouped()} من ${plan.targetKcal.grouped()} سعرة"), Modifier.fillMaxWidth(), Type.note, TextAlign.Center)
+            Soft(t("${sum.kcal.roundToInt().grouped()} of ${plan.targetKcal.grouped()} kcal eaten", "أكلت ${sum.kcal.roundToInt().grouped()} من ${plan.targetKcal.grouped()} سعرة") + if (vm.data.followActivity) t(", ${vm.burned(day)} burned by moving", "، وأحرقت ${vm.burned(day)} بالحركة") else "", Modifier.fillMaxWidth(), Type.note, TextAlign.Center)
         }
         for (meal in Meal.entries) {
             val list = entries.filter { it.meal == meal }
             Group {
                 RowItem(
-                    meal.label, lead = { Badge(mealIcon(meal), mealColor(meal, pal)) },
+                    meal.label, lead = { Badge(mealIcon(meal), mealColor(meal, pal), 40.dp) },
                     sub = if (list.isEmpty()) null else "${list.sumOf { it.nutrients.kcal }.roundToInt().grouped()} $kcalUnit",
                     trail = { RoundButton(Icons.Rounded.Add, t("Add to ${meal.label}", "أضف إلى ${meal.label}")) { vm.open(Screen.AddFood(meal, day)) } },
                 )
                 list.forEach { e ->
                     Divider()
-                    RowItem(e.label, sub = e.grams?.let { amountText(e.foodId, it) } ?: e.amount, value = e.nutrients.kcal.roundToInt().grouped(), lead = { FoodPicture(vm, e.foodId, e.label, 38.dp) }) { entry = e }
+                    RowItem(e.label, sub = entryAmount(e), value = e.nutrients.kcal.roundToInt().grouped(), lead = { FoodPicture(vm, e.foodId, e.label, 38.dp) }) { entry = e }
                 }
+                val foods = list.mapNotNull { e -> e.grams?.let { g -> (vm.data.history.firstOrNull { it.food.id == e.foodId }?.food ?: e.foodId?.let { vm.foods[it] })?.let { MealItem(it, g) } } }
+                if (foods.size > 1) { Divider(); RowItem(t("Save as a meal", "حفظ كوجبة"), color = pal.accent) { vm.open(newMeal(foods)) } }
                 suggestions.firstOrNull { it.meal == meal }?.let { s ->
                     Divider()
                     val n = s.idea.nutrients
@@ -117,7 +120,6 @@ fun TodayScreen(vm: FitViewModel) {
             }
         }
         if (day >= vm.today) Soft(t("Suggestions fit what is left of your plan today and prefer foods you already eat.", "الاقتراحات تناسب ما تبقى من خطتك اليوم وتفضّل الأطعمة التي تأكلها."), Modifier.padding(horizontal = 16.dp), Type.note, TextAlign.Center)
-        Spacer(Modifier.height(70.dp))
     }
     idea?.let { s -> IdeaSheet(vm, s, day) { idea = null } }
     entry?.let { e -> EntrySheet(vm, e) { entry = null } }
@@ -143,7 +145,7 @@ private fun EntrySheet(vm: FitViewModel, e: FoodEntry, close: () -> Unit) {
         extra = { LinkButton(t("Remove", "إزالة"), Modifier.fillMaxWidth(), color = pal.red) { vm.update { d -> d.copy(entries = d.entries.filter { it.id != e.id }) }; close() } },
     ) { g, m -> vm.update { d -> d.copy(entries = d.entries.map { if (it.id == e.id) it.copy(meal = m, grams = g, amount = "${g.short()} g", nutrients = food.forGrams(g)) else it }) } }
     else Sheet(close) {
-        Text(e.label, style = Type.title); Soft(e.amount); NutrientTiles(e.nutrients)
+        Text(e.label, style = Type.title); Soft(entryAmount(e)); NutrientTiles(e.nutrients)
         MainButton(t("Remove", "إزالة"), quiet = true, color = pal.red) { vm.update { d -> d.copy(entries = d.entries.filter { it.id != e.id }) }; close() }
     }
 }
@@ -153,7 +155,7 @@ fun NutrientTiles(n: Nutrients) = Column(verticalArrangement = Arrangement.space
     Row(Modifier.height(IntrinsicSize.Max), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(Triple(t("Calories", "سعرات"), n.kcal.roundToInt().grouped(), pal.energy), Triple(t("Protein", "بروتين"), "${n.protein.short()} $gram", pal.protein),
             Triple(t("Carbs", "كارب"), "${n.carbs.short()} $gram", pal.carbs), Triple(t("Fat", "دهون"), "${n.fat.short()} $gram", pal.fat)).forEach { (label, value, c) ->
-            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(18.dp)).background(pal.card).padding(horizontal = 6.dp, vertical = 12.dp), Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) {
+            Column(Modifier.weight(1f).fillMaxHeight().clip(RoundedCornerShape(12.dp)).background(pal.card).padding(horizontal = 6.dp, vertical = 12.dp), Arrangement.spacedBy(3.dp), Alignment.CenterHorizontally) {
                 Box(Modifier.size(22.dp, 4.dp).clip(RoundedCornerShape(2.dp)).background(c)); Text(value, style = Type.head, maxLines = 1); Soft(label, style = Type.note, maxLines = 1)
             }
         }
@@ -163,38 +165,49 @@ fun NutrientTiles(n: Nutrients) = Column(verticalArrangement = Arrangement.space
     if (more.isNotEmpty()) Soft(more.joinToString(if (Lang.arabic) "، " else ", ") { "${it.first} ${it.second}" }, Modifier.fillMaxWidth(), Type.note, TextAlign.Center)
 }
 
-private fun portionName(p: Portion) = if (p.label == FoodDatabase.MEDIUM) t("Medium", "متوسطة") else if (p.label == SERVING) t("Serving", "حصة") else p.label
+private fun portionName(p: Portion) = if (p.label == FoodDatabase.MEDIUM) t("Medium", "متوسطة") else if (p.label == SERVING) t("Serving", "حصة") else if (p.label == ProductList.PACKAGE) t("Whole package", "العبوة كاملة") else p.label
 const val SERVING = "1 serving"
 
 /** Labels without any weight are kept per serving: the food's 100 g stand for one serving. */
 private const val BY_SERVING = "us-"
 private fun byServing(id: String?) = id?.startsWith(BY_SERVING) == true
+private fun entryAmount(e: FoodEntry) = e.grams?.let { amountText(e.foodId, it) } ?: if (e.source == Source.MEAL) servingsText(e.amount.toDoubleOrNull() ?: 1.0) else e.amount
 fun amountText(foodId: String?, grams: Double) = if (byServing(foodId)) t("${(grams / 100).short()} servings", "${(grams / 100).short()} حصة") else "${grams.short()} $gram"
-private fun densityText(f: Food) = f.per100.kcal.roundToInt().let { if (byServing(f.id)) t("$it kcal in one serving", "$it سعرة في الحصة") else t("$it kcal in 100 g", "$it سعرة في 100 غ") }
+fun densityText(f: Food) = f.per100.kcal.roundToInt().let { if (byServing(f.id)) t("$it kcal in one serving", "$it سعرة في الحصة") else t("$it kcal in 100 g", "$it سعرة في 100 غ") }
 
 /** Amount, meal and nutrition of one food, then add it. */
 @Composable
 fun FoodSheet(
     vm: FitViewModel, food: Food, start: Double, meal: Meal, button: String, close: () -> Unit, top: (@Composable () -> Unit)? = null, extra: (@Composable () -> Unit)? = null, onDone: (Double, Meal) -> Unit,
+) = Amounts(vm, food, start, meal, button, close, top, extra, onDone)
+
+/** The same for a part of a meal, which has no time of day of its own. */
+@Composable
+fun AmountSheet(vm: FitViewModel, food: Food, start: Double, button: String, close: () -> Unit, onDone: (Double) -> Unit) = Amounts(vm, food, start, null, button, close, null, null) { g, _ -> onDone(g) }
+
+@Composable
+private fun Amounts(
+    vm: FitViewModel, food: Food, start: Double, meal: Meal?, button: String, close: () -> Unit, top: (@Composable () -> Unit)?, extra: (@Composable () -> Unit)?, onDone: (Double, Meal) -> Unit,
 ) = Sheet(close) {
     val unit = if (byServing(food.id)) 100.0 else 1.0
     var grams by rememberSaveable(food.id) { mutableStateOf((start / unit).short()) }
-    var at by rememberSaveable { mutableStateOf(meal) }
+    var at by rememberSaveable { mutableStateOf(meal ?: Meal.SNACK) }
     val g = (grams.num() ?: 0.0) * unit
     top?.invoke()
     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(14.dp)) {
         FoodPicture(vm, food.id, food.label, 60.dp)
         Column(Modifier.weight(1f)) { Text(food.label, style = Type.title, maxLines = 3, overflow = TextOverflow.Ellipsis); Soft(densityText(food)) }
     }
+    if (food.doubtful) Card { Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Icon(Icons.Rounded.Warning, null, Modifier.size(22.dp), tint = pal.orange); Text(t("These values do not add up. Compare them with the package.", "هذه القيم غير متناسقة. قارنها مع العبوة."), Modifier.weight(1f), style = Type.sub) } }
     NutrientTiles(food.forGrams(g))
     Group {
         if (unit > 1) NumberRow(t("Servings", "الحصص"), grams) { grams = it } else NumberRow(t("Amount", "الكمية"), grams, gram) { grams = it }
         val medium = food.portions.firstOrNull { it.label == FoodDatabase.MEDIUM }?.grams
         val portions = if (medium != null) listOf(t("Small", "صغيرة") to medium * 0.65, t("Medium", "متوسطة") to medium, t("Large", "كبيرة") to medium * 1.45) else food.portions.map { portionName(it) to it.grams }
-        val all = (portions + (t("100 g", "100 غ") to 100.0)).distinctBy { it.second }
+        val all = (portions.take(4) + (t("100 g", "100 غ") to 100.0)).distinctBy { it.second }
         if (unit == 1.0) Chips(all.map { it.first }, all.filter { kotlin.math.abs(it.second - g) < 0.6 }.map { it.first }.toSet(), Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp)) { name -> grams = all.first { it.first == name }.second.let { if (it > 20) (it / 5).roundToInt() * 5.0 else it }.short() }
     }
-    Segments(Meal.entries, at, { it.label }) { at = it }
+    if (meal != null) Segments(Meal.entries, at, { it.label }) { at = it }
     MainButton(button, enabled = g > 0) { onDone(g, at); close() }
     extra?.invoke()
 }
@@ -204,36 +217,42 @@ fun AddFoodScreen(vm: FitViewModel, meal: Meal, day: Long) {
     var query by rememberSaveable { mutableStateOf("") }
     var picked by remember { mutableStateOf<Pair<Food, Double>?>(null) }
     var own by remember { mutableStateOf(false) }
-    val results by produceState(emptyList<Food>(), query, Lang.arabic) { value = if (query.isBlank()) emptyList() else withContext(Dispatchers.Default) { vm.foods.search(query, 50) } }
+    val results = foundFoods(vm, query); val packed = foundProducts(vm, query)
     val mine = vm.data.history.filter { matches(it.food, query) }
     Page(meal.label, { vm.back() }, above = t("Add food", "إضافة طعام")) {
         TextRow(t("Search food", "ابحث عن طعام"), query, search = true) { query = it }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BigAction(Icons.Rounded.CameraAlt, t("Photo of food", "صورة طعام"), pal.protein, Modifier.weight(1f)) { vm.open(Screen.Scan(ScanMode.FOOD, meal, day)) }
-            BigAction(Icons.Rounded.DocumentScanner, t("Scan a label", "مسح الملصق"), pal.carbs, Modifier.weight(1f)) { vm.open(Screen.Scan(ScanMode.LABEL, meal, day)) }
+            BigAction(Icons.Rounded.QrCodeScanner, t("Barcode or label", "باركود أو ملصق"), pal.carbs, Modifier.weight(1f)) { vm.open(Screen.Scan(ScanMode.PACK, meal, day)) }
             BigAction(Icons.Rounded.Edit, t("Type it in", "إدخال يدوي"), pal.fat, Modifier.weight(1f)) { own = true }
         }
+        val meals = vm.data.savedMeals.filter { query.isBlank() || plainArabic(it.name.lowercase()).contains(plainArabic(query.trim().lowercase())) }
+        if (meals.isNotEmpty()) Group(t("My meals", "وجباتي"), trailing = { LinkButton(t("All", "الكل")) { vm.open(Screen.Meals) } }) { meals.take(4).forEachIndexed { i, m -> if (i > 0) Divider(72.dp); MealRow(vm, m, meal, day) { vm.diary(day) } } }
+        else if (query.isBlank()) Group { RowItem(t("Make a meal or recipe", "أنشئ وجبة أو وصفة"), sub = t("Put foods together once, add them with one tap", "اجمع الأطعمة مرة واحدة وأضفها بلمسة"), lead = { Badge(Icons.Rounded.RamenDining, pal.energy, 40.dp) }, chevron = true) { vm.day = day; vm.open(newMeal()) } }
         if (mine.isNotEmpty()) Group(if (query.isBlank()) t("Your foods", "أطعمتك") else t("From your foods", "من أطعمتك"), trailing = { if (query.isBlank() && mine.size > 8) LinkButton(t("All", "الكل")) { vm.open(Screen.History) } }) {
             mine.take(if (query.isBlank()) 8 else 4).forEachIndexed { i, h -> if (i > 0) Divider(72.dp); HistoryRow(vm, h, { vm.log(meal, day, h.food, h.grams, h.source) }) { picked = h.food to h.grams } }
         }
         if (query.isBlank()) {
             if (mine.isEmpty()) Empty(Icons.Rounded.History, t("Your foods will show here", "ستظهر أطعمتك هنا"), t("Everything you scan, photograph or add can be added again with one tap.", "كل ما تمسحه أو تصوره أو تضيفه يمكنك إضافته مجددًا بلمسة واحدة."))
-        } else if (results.isNotEmpty()) Group(t("Food list", "قائمة الأطعمة")) {
-            results.forEachIndexed { i, f ->
-                if (i > 0) Divider()
-                RowItem(f.label, sub = t("${f.per100.kcal.roundToInt()} kcal in 100 g", "${f.per100.kcal.roundToInt()} سعرة في 100 غ"), chevron = true) { picked = f to (f.portions.firstOrNull()?.grams ?: 100.0) }
+        } else {
+            if (results.isNotEmpty()) Group(t("Food list", "قائمة الأطعمة")) {
+                results.take(if (packed.isEmpty()) 50 else 12).forEachIndexed { i, f -> if (i > 0) Divider(); RowItem(f.label, sub = densityText(f), chevron = true) { picked = f to usual(f) } }
             }
-        } else if (mine.isEmpty()) Empty(Icons.Rounded.SearchOff, t("Nothing found", "لا نتائج"), t("Try a shorter word, or type the values in.", "جرّب كلمة أقصر أو أدخل القيم يدويًا."))
+            if (packed.isNotEmpty()) Group(t("Products", "منتجات"), t("Product data: Open Food Facts", "بيانات المنتجات: Open Food Facts")) {
+                packed.forEachIndexed { i, f -> if (i > 0) Divider(); RowItem(f.label, sub = densityText(f), chevron = true) { picked = f to usual(f) } }
+            }
+            if (mine.isEmpty() && results.isEmpty() && packed.isEmpty()) Empty(Icons.Rounded.SearchOff, t("Nothing found", "لا نتائج"), t("Try a shorter word, or type the values in.", "جرّب كلمة أقصر أو أدخل القيم يدويًا."))
+        }
     }
-    picked?.let { (f, g) -> FoodSheet(vm, f, g, meal, t("Add", "أضف"), { picked = null }) { grams, m -> vm.log(m, day, f, grams, Source.SEARCH); vm.tab(Screen.Today) } }
-    if (own) ValuesSheet(vm, null, "", { own = false }) { food, g, src -> own = false; vm.log(meal, day, food, g, src); vm.tab(Screen.Today) }
+    picked?.let { (f, g) -> FoodSheet(vm, f, g, meal, t("Add", "أضف"), { picked = null }) { grams, m -> vm.log(m, day, f, grams, Source.SEARCH); vm.diary(day) } }
+    if (own) ValuesSheet(vm, null, "", close = { own = false }) { food, g, src -> own = false; vm.log(meal, day, food, g, src); vm.diary(day) }
 }
 
-private fun matches(f: Food, q: String) = q.isBlank() || plainArabic("${f.name} ${f.nameAr.orEmpty()}".lowercase()).contains(plainArabic(q.trim().lowercase()))
+fun matches(f: Food, q: String) = q.isBlank() || plainArabic("${f.name} ${f.nameAr.orEmpty()}".lowercase()).contains(plainArabic(q.trim().lowercase()))
 
 @Composable
 private fun BigAction(icon: androidx.compose.ui.graphics.vector.ImageVector, text: String, color: androidx.compose.ui.graphics.Color, modifier: Modifier, onClick: () -> Unit) =
-    Column(modifier.press(onClick = onClick).clip(RoundedCornerShape(22.dp)).background(pal.card).heightIn(min = 104.dp).padding(horizontal = 8.dp, vertical = 14.dp), Arrangement.spacedBy(9.dp), Alignment.CenterHorizontally) {
+    Column(modifier.press(onClick = onClick).clip(RoundedCornerShape(12.dp)).background(pal.card).heightIn(min = 104.dp).padding(horizontal = 8.dp, vertical = 14.dp), Arrangement.spacedBy(9.dp), Alignment.CenterHorizontally) {
         Badge(icon, color, 40.dp); Text(text, style = Type.note.copy(fontWeight = FontWeight.SemiBold), textAlign = TextAlign.Center, maxLines = 2)
     }
 
@@ -250,10 +269,10 @@ fun HistoryScreen(vm: FitViewModel) {
     var shown by rememberSaveable { mutableStateOf(Shown.ALL) }
     var query by rememberSaveable { mutableStateOf("") }
     var open by remember { mutableStateOf<HistoryItem?>(null) }
-    val list = vm.data.history.filter { matches(it.food, query) && when (shown) { Shown.ALL -> true; Shown.LABELS -> it.source == Source.LABEL; Shown.PHOTOS -> it.source == Source.PHOTO } }
+    val list = vm.data.history.filter { matches(it.food, query) && when (shown) { Shown.ALL -> true; Shown.LABELS -> it.source == Source.LABEL || it.source == Source.BARCODE; Shown.PHOTOS -> it.source == Source.PHOTO } }
     Page(t("Food history", "سجل الأطعمة"), { vm.back() }) {
         TextRow(t("Search your foods", "ابحث في أطعمتك"), query, search = true) { query = it }
-        Segments(Shown.entries, shown, { when (it) { Shown.ALL -> t("All", "الكل"); Shown.LABELS -> t("Labels", "ملصقات"); Shown.PHOTOS -> t("Photos", "صور") } }) { shown = it }
+        Segments(Shown.entries, shown, { when (it) { Shown.ALL -> t("All", "الكل"); Shown.LABELS -> t("Packages", "عبوات"); Shown.PHOTOS -> t("Photos", "صور") } }) { shown = it }
         if (list.isEmpty()) Empty(Icons.Rounded.History, t("Nothing here yet", "لا شيء هنا بعد"), t("Foods you scan, photograph or add are kept here.", "الأطعمة التي تمسحها أو تصورها أو تضيفها تُحفظ هنا."))
         list.take(200).groupBy { h -> if (h.lastUsed == 0L) t("Earlier", "سابقًا") else java.time.Instant.ofEpochMilli(h.lastUsed).atZone(java.time.ZoneId.systemDefault()).toLocalDate().toEpochDay().let { d -> if (d >= vm.today - 1) dayName(d, vm.today) else shortDate(d) } }
             .forEach { (day, items) -> Group(day) { items.forEachIndexed { i, h -> if (i > 0) Divider(72.dp); HistoryRow(vm, h, { vm.log(vm.mealNow(), vm.today, h.food, h.grams, h.source) }) { open = h } } } }
@@ -267,14 +286,14 @@ fun HistoryScreen(vm: FitViewModel) {
 
 /** Values of a scanned label, to check, name and save. Also used for typing a food in by hand, with [read] null. */
 @Composable
-fun ValuesSheet(vm: FitViewModel, read: LabelResult?, name0: String, close: () -> Unit, onAdd: (Food, Double, Source) -> Unit) {
+fun ValuesSheet(vm: FitViewModel, read: LabelResult?, name0: String, barcode: String? = null, close: () -> Unit, onAdd: (Food, Double, Source) -> Unit) {
     // A label that was read stays in the history even when it is not eaten now.
     var unsaved by remember { mutableStateOf<Pair<Food, Double>?>(null) }
-    Sheet({ unsaved?.let { (f, g) -> vm.remember(f, Source.LABEL, g) }; close() }) { Values(vm, read, name0, { unsaved = it }, onAdd) }
+    Sheet({ unsaved?.let { (f, g) -> vm.remember(f, Source.LABEL, g) }; close() }) { Values(vm, read, name0, barcode, { unsaved = it }, onAdd) }
 }
 
 @Composable
-private fun ColumnScope.Values(vm: FitViewModel, read: LabelResult?, name0: String, onChange: (Pair<Food, Double>?) -> Unit, onAdd: (Food, Double, Source) -> Unit) {
+private fun ColumnScope.Values(vm: FitViewModel, read: LabelResult?, name0: String, barcode: String?, onChange: (Pair<Food, Double>?) -> Unit, onAdd: (Food, Double, Source) -> Unit) {
     val per100 = read?.normalisedPer100()
     val shown = per100 ?: read?.perServing
     val serving = read?.servingGrams
@@ -307,7 +326,8 @@ private fun ColumnScope.Values(vm: FitViewModel, read: LabelResult?, name0: Stri
     Group(t("How much did you eat?", "كم أكلت؟")) { if (perServingOnly) NumberRow(t("Servings", "الحصص"), servings) { servings = it } else NumberRow(t("Amount", "الكمية"), amount, gram) { amount = it } }
     val k = kcal.num()
     val g = if (perServingOnly) (servings.num() ?: 0.0) * 100 else amount.num() ?: 0.0
-    val id = rememberSaveable { (if (perServingOnly) BY_SERVING else "u-") + System.currentTimeMillis() }
+    // With its barcode, the food is found again the next time the package is scanned.
+    val id = rememberSaveable { barcode?.takeIf { !perServingOnly }?.let { ProductList.idOf(it) } ?: ((if (perServingOnly) BY_SERVING else "u-") + System.currentTimeMillis()) }
     val food = if (k == null || g <= 0) null else Food(
         id, name.trim().ifEmpty { (if (read == null) t("Own food", "طعام خاص") else t("Scanned food", "طعام ممسوح")) + " " + shortDate(vm.today) },
         (shown ?: Nutrients()).copy(kcal = k, protein = protein.num() ?: 0.0, carbs = carbs.num() ?: 0.0, fat = fat.num() ?: 0.0),

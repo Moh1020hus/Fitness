@@ -9,7 +9,7 @@ import kotlinx.serialization.json.Json
 
     val label get() = t(en, ar)
 }
-@Serializable enum class Source { LABEL, PHOTO, SEARCH, MANUAL }
+@Serializable enum class Source { LABEL, PHOTO, SEARCH, MANUAL, BARCODE, MEAL }
 
 @Serializable
 data class FoodEntry(
@@ -24,6 +24,18 @@ data class FoodEntry(
 /** A food the person has scanned, photographed or logged, with the amount they last had. */
 @Serializable
 data class HistoryItem(val food: Food, val source: Source, val grams: Double, val lastUsed: Long, val count: Int = 1)
+
+@Serializable
+data class MealItem(val food: Food, val grams: Double)
+
+/** A usual meal or a recipe. A recipe can make several servings; one is logged at a time. */
+@Serializable
+data class SavedMeal(val id: Long, val name: String, val items: List<MealItem>, val servings: Double = 1.0) {
+    val total get() = items.map { it.food.forGrams(it.grams) }.total()
+    val perServing get() = total * (1 / servings.coerceAtLeast(0.1))
+}
+
+@Serializable enum class Look { DARK, LIGHT, PHONE }
 
 /** Everything the app remembers. It is one file on the phone, which is also the backup format. */
 @Serializable
@@ -46,6 +58,18 @@ data class AppData(
     val draft: Workout? = null,
     /** What the workout in progress asks for. It need not be part of a plan. */
     val draftDay: PlannedDay? = null,
+    /** Newest first. */
+    val savedMeals: List<SavedMeal> = emptyList(),
+    /** Millilitres drunk, by day. */
+    val water: Map<Long, Int> = emptyMap(),
+    val waterGoal: Int = 2000,
+    val stepGoal: Int = 8000,
+    /** Daily calories follow the steps and workouts of the day instead of the activity level in the profile. */
+    val followActivity: Boolean = false,
+    val reminders: List<Reminder> = Reminder.defaults,
+    val look: Look = Look.DARK,
+    /** Cards on the home screen that were closed. */
+    val hidden: Set<String> = emptySet(),
 ) {
     fun on(day: Long) = entries.filter { it.epochDay == day }
     fun totals(day: Long) = on(day).map { it.nutrients }.total()
