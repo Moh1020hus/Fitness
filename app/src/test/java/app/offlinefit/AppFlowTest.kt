@@ -233,6 +233,12 @@ class AppFlowTest {
     @Test fun homeAndBody() {
         setUpProfile(); live(33); shot("h01-home")
         val pager = rule.onAllNodes(hasScrollToIndexAction()).onFirst()
+        // A swipe that begins on something that can be tapped turns the page and does not tap: from the number of km, then back from the middle of the rings' place.
+        fun page(n: Int) { assertEquals(Screen.Home, vm.screen); rule.onNodeWithContentDescription("Page $n of 4").assertExists() }
+        for (height in listOf(0.9f, 0.4f)) for (ms in listOf(120L, 400L)) {
+            pager.performTouchInput { swipe(androidx.compose.ui.geometry.Offset(width * 0.9f, this.height * height), androidx.compose.ui.geometry.Offset(width * 0.15f, this.height * height), ms) }; rule.waitForIdle(); page(2)
+            pager.performTouchInput { swipeRight() }; rule.waitForIdle(); page(1)
+        }
         for (i in 1..3) { pager.performTouchInput { swipeLeft() }; rule.onNodeWithContentDescription("Page ${i + 1} of 4").assertExists(); shot("h0${i + 1}-page") }
         rule.onNodeWithText("INSIGHTS").performScrollTo(); shot("h05-insights"); rule.onNodeWithText("HABITS").performScrollTo(); shot("h06-habits"); rule.onAllNodesWithText("Change this page").onLast().performScrollTo(); shot("h06-end")
         touch("Change this page"); touch("Down: Food today"); assertEquals("insights", vm.data.homeOrder.first()); touch("Down: Rings"); touch("Up: Rings")
