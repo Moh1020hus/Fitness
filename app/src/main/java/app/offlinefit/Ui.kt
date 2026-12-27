@@ -191,7 +191,7 @@ fun FitCard(title: String, sub: String? = null, modifier: Modifier = Modifier, o
         }
         Column(Modifier.padding(horizontal = 16.dp).padding(top = 14.dp), Arrangement.spacedBy(14.dp), content = content)
     }
-private val CardShape = RoundedCornerShape(12.dp)
+val CardShape = RoundedCornerShape(12.dp)
 
 @Composable
 fun RoundButton(icon: ImageVector, label: String, modifier: Modifier = Modifier, mirror: Boolean = false, tint: Color = pal.accent, back: Color = pal.fill, size: Dp = 34.dp, onClick: () -> Unit) {
@@ -396,7 +396,33 @@ fun WeekBars(values: List<Double>, days: List<Long>, color: Color, modifier: Mod
 fun WeekRow(days: List<Long>, modifier: Modifier = Modifier, cell: @Composable (Int) -> Unit) = Row(modifier, Arrangement.SpaceBetween) {
     days.forEachIndexed { i, d -> Column(Modifier.weight(1f), Arrangement.spacedBy(7.dp), Alignment.CenterHorizontally) { cell(i); Text(dayLetter(d), style = Type.note.copy(fontSize = 14.sp, fontWeight = FontWeight.Bold), color = if (i == days.lastIndex) pal.text else pal.soft) } }
 }
-private fun dayLetter(day: Long) = java.time.LocalDate.ofEpochDay(day).dayOfWeek.value.let { t("MTWTFSS"[it - 1].toString(), listOf("ن", "ث", "ر", "خ", "ج", "س", "ح")[it - 1]) }
+private fun dayLetter(day: Long) = letter(java.time.LocalDate.ofEpochDay(day).dayOfWeek.value)
+/** One letter for a weekday, Monday = 1. */
+fun letter(d: Int) = t("MTWTFSS"[d - 1].toString(), listOf("ن", "ث", "ر", "خ", "ج", "س", "ح")[d - 1])
+
+/** Two cards side by side, equally high. */
+@Composable
+fun Halves(content: @Composable RowScope.() -> Unit) = Row(Modifier.fillMaxWidth().height(IntrinsicSize.Max), Arrangement.spacedBy(12.dp), content = content)
+
+/** Half as wide as a normal card: title, a small picture, and the value in the last line. */
+@Composable
+fun RowScope.HalfCard(title: String, sub: String?, value: String, unit: String, onOpen: () -> Unit, picture: @Composable BoxScope.() -> Unit) =
+    Column(Modifier.weight(1f).fillMaxHeight().press(onClick = onOpen).clip(CardShape).background(pal.card).padding(start = 14.dp, end = 10.dp, top = 14.dp, bottom = 10.dp)) {
+        Text(title, style = Type.head.copy(fontSize = 17.sp), maxLines = 2, overflow = TextOverflow.Ellipsis); sub?.let { Soft(it, style = Type.note, maxLines = 1) }
+        Box(Modifier.fillMaxWidth().padding(end = 4.dp).padding(vertical = 10.dp).weight(1f).heightIn(min = 54.dp), Alignment.Center, content = picture)
+        Divider(0.dp)
+        Row(Modifier.fillMaxWidth().padding(top = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            BigNumber(value, unit, modifier = Modifier.weight(1f)); Icon(Icons.AutoMirrored.Rounded.KeyboardArrowRight, null, Modifier.size(22.dp), tint = pal.soft)
+        }
+    }
+
+/** How full a target is, with a mark where the target is, so that going over it shows too. */
+@Composable
+fun TargetBar(now: Double, target: Double, color: Color, modifier: Modifier = Modifier) = Box(modifier.fillMaxWidth().height(22.dp).clip(RoundedCornerShape(5.dp)).background(color.copy(alpha = 0.16f))) {
+    val part = (now / (target.coerceAtLeast(1.0) * 1.25)).toFloat().coerceIn(0f, 1f)
+    if (now > 0) Box(Modifier.fillMaxWidth(part.coerceAtLeast(0.02f)).fillMaxHeight().background(color))
+    Row(Modifier.fillMaxSize()) { Spacer(Modifier.weight(0.8f)); Box(Modifier.width(3.dp).fillMaxHeight().padding(vertical = 4.dp).background(pal.text)); Spacer(Modifier.weight(0.2f)) }
+}
 
 /** A number with a smaller unit after it. */
 @Composable

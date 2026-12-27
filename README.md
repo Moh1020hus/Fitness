@@ -9,6 +9,10 @@ An Android app for food, weight and training that works entirely on the phone. I
 - **Saved meals and recipes**: several foods put together once, logged with one tap, also as one of several servings.
 - **Meal suggestions**: meals for the rest of the day that fit the calories and protein left in the plan and prefer foods from the history.
 - **Weight plan**: lose, maintain or gain, from height, weight, age, sex and activity, with safety limits. Weigh-ins correct the target over time.
+- **Program and weekly check-in**: choose diet, lowest calories, protein and days with more food. The app works out what you really burn from the food log and weigh-ins, and proposes new targets every Monday.
+- **Home page**: swipe through rings, the week, energy balance and today. Every page and card can be moved or hidden.
+- **Food log by the hour** with a week strip, or sorted by meals. **Nutrition page** with fiber, net carbs, sugar, saturated fat and salt.
+- **Body**: weight, body fat (typed in or estimated from a tape measure), 13 measurements in cm, progress photos, and calendars for weigh-ins and logged days.
 - **Training**: build your own plan, let the app build one for a goal, or use ready workouts such as calisthenics and leg day. Suggestions follow what has rested longest.
 - **Exercise pictures**: all 112 exercises have a moving figure, its key positions, and the working muscles in colour.
 - **Rest timer**: starts after each set, keeps running in the notification bar and rings when the screen is off.
@@ -40,6 +44,8 @@ A release build is signed when `fitKeystore` and `fitKeystorePassword` are set i
 - The photo model sees which food it is, not how much. Portions, oil and sugar are guesses, so its calories are rough.
 - On 382 test photos the first guess was right for 96% of plain foods and 85% of dishes, and the right food was among the first five for 98 to 99%.
 - Product data comes from volunteers. The app marks values that do not add up, but compare with the package when it matters.
+- The estimate of what you burn needs 3 full days of food and 3 weigh-ins to start and about a month to become reliable. `Expenditure` in `core/.../Program.kt` explains it.
+- Progress photos stay in the app's private folder and are not in the backup file.
 - Calories burned by steps and workouts are estimates.
 - Some phones stop alarms to save power. On Xiaomi, switch on Autostart and set Battery saver to No restrictions for the app.
 - Arabic labels: names read well. Arabic digits (٠ to ٩) are less reliable than 0 to 9, so check the numbers.

@@ -70,6 +70,7 @@ class MainActivity : ComponentActivity() {
             "train" -> vm.tab(Screen.Train)
             "weight" -> { vm.tab(Screen.Home); vm.open(Screen.Weight) }
             "workout" -> if (vm.data.draft != null && vm.screen != Screen.WorkoutNow) { vm.tab(Screen.Train); vm.open(Screen.WorkoutNow) }
+            "check" -> { vm.tab(Screen.Strategy); if (vm.checkDue) vm.open(Screen.CheckIn) }
             "home" -> vm.tab(Screen.Home)
         }
     }
@@ -104,6 +105,23 @@ private fun Screens(vm: FitViewModel) {
             when (s) {
                 Screen.Home -> HomeScreen(vm)
                 Screen.Journal -> JournalScreen(vm)
+                Screen.Strategy -> StrategyScreen(vm)
+                is Screen.Setup -> SetupScreen(vm, s.mode)
+                is Screen.ProgramReady -> ReadyScreen(vm, s.new)
+                Screen.FirstDays -> FirstDaysScreen(vm)
+                Screen.CheckIn -> CheckInScreen(vm)
+                Screen.GoalPage -> GoalScreen(vm)
+                Screen.BurnPage -> BurnScreen(vm)
+                Screen.WeighDays -> WeighDaysScreen(vm)
+                Screen.FoodDays -> FoodDaysScreen(vm)
+                Screen.Body -> BodyScreen(vm)
+                Screen.BodyOverview -> BodyOverviewScreen(vm)
+                Screen.BodyFatPage -> BodyFatScreen(vm)
+                is Screen.SizePage -> SizeScreen(vm, s.part)
+                Screen.Photos -> PhotosScreen(vm)
+                Screen.NutritionPage -> NutritionScreen(vm)
+                is Screen.NutrientPage -> NutrientScreen(vm, s.what)
+                Screen.EditHome -> EditHomeScreen(vm)
                 Screen.Train -> TrainScreen(vm)
                 Screen.Me -> MeScreen(vm)
                 Screen.Diary -> DiaryScreen(vm)
@@ -135,6 +153,7 @@ private fun Screens(vm: FitViewModel) {
 private fun TabBar(vm: FitViewModel) = Row(Modifier.fillMaxWidth().background(pal.bar).navigationBarsPadding().height(64.dp), verticalAlignment = Alignment.CenterVertically) {
     Tab(vm, Screen.Home, t("Home", "الرئيسية"), Icons.Rounded.DonutLarge)
     Tab(vm, Screen.Journal, t("Journal", "اليوميات"), Icons.AutoMirrored.Outlined.Assignment)
+    Tab(vm, Screen.Strategy, t("Strategy", "الخطة"), Icons.Rounded.TrackChanges)
     Tab(vm, Screen.Train, t("Training", "التدريب"), Icons.Rounded.FitnessCenter)
     Tab(vm, Screen.Me, t("Profile", "الملف"), Icons.Outlined.Person)
 }

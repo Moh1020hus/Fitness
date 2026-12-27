@@ -5,7 +5,7 @@ import java.time.LocalDateTime
 
 @Serializable
 enum class ReminderKind(private val en: String, private val ar: String) {
-    BREAKFAST("Breakfast", "الفطور"), LUNCH("Lunch", "الغداء"), DINNER("Dinner", "العشاء"), WATER("Water", "الماء"), TRAINING("Training", "التدريب"), WEIGH_IN("Weigh-in", "قياس الوزن");
+    BREAKFAST("Breakfast", "الفطور"), LUNCH("Lunch", "الغداء"), DINNER("Dinner", "العشاء"), WATER("Water", "الماء"), TRAINING("Training", "التدريب"), WEIGH_IN("Weigh-in", "قياس الوزن"), CHECK_IN("Weekly check-in", "المراجعة الأسبوعية");
 
     val label get() = t(en, ar)
 }
@@ -18,7 +18,7 @@ data class Reminder(val kind: ReminderKind, val on: Boolean, val minute: Int, va
     companion object {
         val defaults = listOf(
             Reminder(ReminderKind.BREAKFAST, false, 8 * 60), Reminder(ReminderKind.LUNCH, false, 12 * 60 + 30), Reminder(ReminderKind.DINNER, false, 19 * 60),
-            Reminder(ReminderKind.WATER, false, 10 * 60, every = 120, until = 20 * 60), Reminder(ReminderKind.TRAINING, false, 18 * 60, setOf(1, 3, 5)), Reminder(ReminderKind.WEIGH_IN, false, 7 * 60 + 30, setOf(1)),
+            Reminder(ReminderKind.WATER, false, 10 * 60, every = 120, until = 20 * 60), Reminder(ReminderKind.TRAINING, false, 18 * 60, setOf(1, 3, 5)), Reminder(ReminderKind.WEIGH_IN, false, 7 * 60 + 30, setOf(1)), Reminder(ReminderKind.CHECK_IN, false, 9 * 60, setOf(1)),
         )
     }
 }
@@ -41,6 +41,7 @@ object Reminders {
                 ReminderKind.DINNER -> d.on(day).none { it.meal == Meal.DINNER }
                 ReminderKind.WATER -> (d.water[day] ?: 0) < d.waterGoal
                 ReminderKind.TRAINING -> d.workouts.none { it.epochDay == day } && d.draft == null
+                ReminderKind.CHECK_IN -> d.program?.let { it.nextCheck() <= day } ?: false
                 ReminderKind.WEIGH_IN -> d.weighIns.none { it.epochDay == day }
             }
         }

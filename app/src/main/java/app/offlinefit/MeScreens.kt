@@ -25,7 +25,7 @@ fun MeScreen(vm: FitViewModel) {
     val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::import) }
     var ask by remember { mutableStateOf(false) }
     Page(t("Profile", "الملف الشخصي"), end = 96.dp) {
-        FitCard(t("My plan", "خطتي"), plan.goal.label, onOpen = { vm.open(Screen.EditProfile) }) {
+        FitCard(t("My plan", "خطتي"), plan.goal.label, onOpen = { if (vm.data.program != null) vm.tab(Screen.Strategy) else vm.open(Screen.EditProfile) }) {
             BigNumber(plan.targetKcal.grouped(), t("kcal a day", "سعرة في اليوم"))
             Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 listOf(Triple(t("Protein", "بروتين"), plan.proteinG, pal.protein), Triple(t("Carbs", "كربوهيدرات"), plan.carbsG, pal.carbs), Triple(t("Fat", "دهون"), plan.fatG, pal.fat)).forEach { (l, g, c) ->
@@ -41,6 +41,12 @@ fun MeScreen(vm: FitViewModel) {
             RowItem(t("Body mass index", "مؤشر كتلة الجسم"), value = plan.bmi.short()); Divider()
             RowItem(t("You burn about", "تحرق حوالي"), value = "${plan.maintenanceKcal.grouped()} $kcalUnit"); Divider()
             RowItem(t("Change my details", "تعديل بياناتي"), color = pal.accent, chevron = true) { vm.open(Screen.EditProfile) }
+        }
+        Group(t("Follow", "المتابعة")) {
+            RowItem(t("Body and measurements", "الجسم والقياسات"), lead = { Badge(Icons.Rounded.Accessibility, pal.energy) }, chevron = true) { vm.open(Screen.Body) }; Divider(64.dp)
+            RowItem(t("Nutrition", "التغذية"), lead = { Badge(Icons.Rounded.PieChart, pal.fat) }, chevron = true) { vm.open(Screen.NutritionPage) }; Divider(64.dp)
+            RowItem(t("Progress photos", "صور التقدم"), lead = { Badge(Icons.Rounded.PhotoLibrary, pal.protein) }, chevron = true) { vm.open(Screen.Photos) }; Divider(64.dp)
+            RowItem(t("Change the home page", "تعديل الصفحة الرئيسية"), lead = { Badge(Icons.Rounded.Tune, pal.accent) }, chevron = true) { vm.open(Screen.EditHome) }
         }
         Group(t("Goals and habits", "الأهداف والعادات")) {
             RowItem(t("Steps and activity", "الخطوات والنشاط"), value = if (vm.data.followActivity) t("On", "مفعل") else null, lead = { Badge(Icons.AutoMirrored.Rounded.DirectionsWalk, pal.steps) }, chevron = true) { vm.open(Screen.StepsPage) }; Divider(64.dp)
@@ -81,8 +87,10 @@ fun ProfileForm(vm: FitViewModel, first: Boolean) {
             val keep = vm.data.profile
             // A weight typed here counts as today's weigh-in, so the plan and the chart agree.
             vm.update { d ->
-                d.copy(profile = Profile(sex, vm.year - a!!, h!!, w!!, activity, goal, rate, target.num().takeIf { goal != Goal.MAINTAIN && it != null && it in 30.0..300.0 }, if (keep?.goal == goal) keep.kcalAdjustment else 0))
+                val wish = target.num().takeIf { goal != Goal.MAINTAIN && it != null && it in 30.0..300.0 }
+                d.copy(profile = Profile(sex, vm.year - a!!, h!!, w!!, activity, goal, rate, wish, if (keep?.goal == goal) keep.kcalAdjustment else 0))
                     .let { if (w != old?.weightKg) it.withWeighIn(WeighIn(vm.today, w)) else it }
+                    .let { if (it.program == null && (first || old?.goal != goal || old.targetWeightKg != wish)) it.withGoal(GoalRecord(vm.today, w, goal, wish)) else it }
             }
             if (!first) vm.back()
         }
@@ -94,8 +102,10 @@ fun ProfileForm(vm: FitViewModel, first: Boolean) {
             NumberRow(t("Height", "الطول"), height, t("cm", "سم"), height.isNotEmpty() && (h == null || h !in 120.0..230.0)) { height = it }; Divider()
             NumberRow(t("Weight", "الوزن"), weight, t("kg", "كغ"), weight.isNotEmpty() && (w == null || w !in 30.0..300.0)) { weight = it }
         }
-        Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(t("Goal", "الهدف"), style = Type.title); Segments(Goal.entries, goal, { when (it) { Goal.LOSE -> t("Lose", "إنقاص"); Goal.MAINTAIN -> t("Maintain", "ثبات"); Goal.GAIN -> t("Gain", "زيادة") } }) { goal = it } }
-        if (goal != Goal.MAINTAIN) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        val here = vm.data.program == null
+        if (!here) Group { RowItem(t("Goal and program", "الهدف والبرنامج"), sub = t("On the Strategy page", "في صفحة الخطة"), chevron = true) { vm.tab(Screen.Strategy) } }
+        if (here) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) { Text(t("Goal", "الهدف"), style = Type.title); Segments(Goal.entries, goal, { when (it) { Goal.LOSE -> t("Lose", "إنقاص"); Goal.MAINTAIN -> t("Maintain", "ثبات"); Goal.GAIN -> t("Gain", "زيادة") } }) { goal = it } }
+        if (here && goal != Goal.MAINTAIN) Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
             Text(t("Pace, kg a week", "السرعة، كغ في الأسبوع"), style = Type.head)
             Segments(if (goal == Goal.LOSE) listOf(0.25, 0.5, 0.75, 1.0) else listOf(0.15, 0.25, 0.5), rate, { "$it" }) { rate = it }
             Group { NumberRow(t("Target weight", "الوزن المستهدف"), target, t("kg", "كغ")) { target = it } }

@@ -282,3 +282,88 @@ class NewFeaturesTest {
         assertEquals(emptyList<String>(), sunk)
     }
 }
+
+class ProgramTest {
+    private val man = Profile(Sex.MALE, 1996, 180.0, 85.0, Activity.MODERATE, Goal.LOSE, 0.5, 78.0)
+    private val base = Planner.plan(man, 2026)
+    private val monday = java.time.LocalDate.of(2026, 1, 5).toEpochDay()
+    private fun program(diet: Diet = Diet.BALANCED, high: Set<Int> = emptySet(), low: Boolean = false, burn: Int = 2800) =
+        Programs.retarget(FoodProgram(monday, diet, low, TrainingKind.BOTH, high, ProteinLevel.HIGH), man, Goal.LOSE, burn, monday, 85.0)
+
+    @Test fun macrosAddUpForEveryDiet() = Diet.entries.forEach { diet ->
+        val w = Programs.plan(base, man, program(diet), monday)
+        assertEquals(2250, w.targetKcal); assertEquals(170, w.proteinG)
+        assertEquals(w.targetKcal.toDouble(), w.proteinG * 4.0 + w.carbsG * 4 + w.fatG * 9, 12.0, diet.name)
+        if (diet == Diet.KETO) assertEquals(30, w.carbsG)
+        if (diet == Diet.LOW_FAT) assertTrue(w.fatG < 55)
+    }
+
+    @Test fun shiftedWeekKeepsItsAverageAndFloor() {
+        val g = program(high = setOf(6, 7))
+        val week = (0..6L).map { Programs.plan(base, man, g, monday + it).targetKcal }
+        assertEquals(2250.0, week.average(), 6.0); assertTrue(week[5] > week[0] + 300)
+        assertTrue((1..7).all { Programs.shifted(1500, it, setOf(6), 1500) >= 1500 })
+    }
+
+    @Test fun floorsHold() {
+        assertEquals(1500, Programs.weekly(man.copy(weeklyRateKg = 1.0), Goal.LOSE, 1800, false))
+        assertEquals(1200, Programs.weekly(man.copy(weeklyRateKg = 1.0), Goal.LOSE, 1800, true))
+        assertEquals(1000, Programs.weekly(man.copy(sex = Sex.FEMALE, weeklyRateKg = 1.0), Goal.LOSE, 1500, true))
+    }
+
+    /** Someone who burns 2500 while the formula says 2900, with a scale that jumps about. */
+    private fun life(days: Int, eats: Int = 2000, burns: Int = 2500): AppData {
+        val r = java.util.Random(4)
+        return AppData(
+            entries = (0 until days).map { FoodEntry(it.toLong(), monday + it, Meal.LUNCH, "x", "", Nutrients(eats + r.nextGaussian() * 200), Source.MANUAL) },
+            weighIns = (0..days).map { WeighIn(monday + it, 85 - it * (burns - eats) / 7700.0 + r.nextGaussian() * 0.4) },
+        )
+    }
+
+    @Test fun learnsTheRealBurn() {
+        assertEquals(2900, Expenditure.on(monday + 2, life(2), 2900).kcal)
+        val week = Expenditure.on(monday + 7, life(7), 2900); val month = Expenditure.on(monday + 28, life(28), 2900)
+        assertTrue(week.trust < 0.3 && month.trust > 0.7, "$week $month")
+        assertEquals(2500.0, month.kcal.toDouble(), 170.0)
+        // Days that were barely logged do not count as fasting.
+        val gaps = life(28).let { d -> d.copy(entries = d.entries.mapIndexed { i, e -> if (i % 4 == 0) e.copy(nutrients = Nutrients(300.0)) else e }) }
+        assertEquals(2500.0, Expenditure.on(monday + 28, gaps, 2900).kcal.toDouble(), 250.0)
+    }
+
+    @Test fun checkInsComeOnMondays() {
+        val g = program(); assertEquals(monday + 7, g.nextCheck())
+        assertEquals(monday + 14, g.copy(lastCheck = monday + 5).nextCheck()) // Saturday: the Monday after next
+        val after = Programs.retarget(g, man, Goal.LOSE, 2300, monday + 7, 84.5, 250)
+        assertEquals(2000, after.on(monday + 8).kcal); assertEquals(2250, after.on(monday + 3).kcal); assertEquals(monday + 14, after.nextCheck())
+    }
+
+    @Test fun goalsStreaksAndTimes() {
+        val d = AppData().withGoal(GoalRecord(1, 90.0, Goal.LOSE, 80.0)).withGoal(GoalRecord(1, 90.0, Goal.LOSE, 79.0)).withGoal(GoalRecord(40, 86.0, Goal.GAIN, 88.0))
+        assertEquals(2, d.goals.size); assertEquals(79.0, d.goals[0].targetKg); assertEquals(86.0, d.goals[0].endKg); assertEquals(Goal.GAIN, d.goalNow!!.goal)
+        assertEquals(3, Habits.streak(setOf(8, 9, 10, 5), 11)); assertEquals(0, Habits.streak(setOf(8), 11))
+        val noon = java.time.LocalDate.of(2026, 1, 5).atTime(12, 20).toInstant(java.time.ZoneOffset.UTC).toEpochMilli()
+        fun e(day: Long, minute: Int?) = FoodEntry(noon, day, Meal.DINNER, "x", "", Nutrients(), Source.MANUAL, minute = minute)
+        assertEquals(740, e(monday, null).time(java.time.ZoneOffset.UTC)); assertEquals(19 * 60, e(monday - 1, null).time(java.time.ZoneOffset.UTC)); assertEquals(5, e(monday, 5).time())
+        // Data from 2.1 gets the new reminder and keeps the old ones.
+        val old = AppData(reminders = Reminder.defaults.dropLast(1).map { it.copy(on = true) })
+        val now = AppData.fromJson(old.toJson()); assertEquals(ReminderKind.entries.size, now.reminders.size); assertEquals(6, now.reminders.count { it.on })
+    }
+
+    @Test fun dayPlansFollowTheProgramAndTheSteps() {
+        val d = AppData(profile = man, program = program(), followActivity = true)
+        val usual = DayPlans(d, 2026) { 300 }; val busy = DayPlans(d, 2026) { if (it == monday + 20) 700 else 300 }
+        assertEquals(2250, usual.of(monday + 20)!!.targetKcal); assertEquals(2650, busy.of(monday + 20)!!.targetKcal)
+        assertEquals(Planner.plan(man, 2026, 300), usual.of(monday - 1))
+        // Weight loss stops when the weight is already low.
+        val thin = d.copy(weighIns = listOf(WeighIn(monday, 58.0)))
+        assertEquals(2800, DayPlans(thin, 2026) { 300 }.of(monday + 1)!!.targetKcal)
+        assertEquals(thin, AppData.fromJson(thin.toJson()))
+    }
+
+    @Test fun bodyFatFromTape() {
+        fun s(part: BodyPart, cm: Double) = BodySize(1, part, cm)
+        assertNull(BodyFatEstimate.fromTape(man, listOf(s(BodyPart.WAIST, 90.0))))
+        assertEquals(19.5, BodyFatEstimate.fromTape(man, listOf(s(BodyPart.WAIST, 90.0), s(BodyPart.NECK, 38.0)))!!, 1.0)
+        assertEquals(27.0, BodyFatEstimate.fromTape(man.copy(sex = Sex.FEMALE, heightCm = 165.0), listOf(s(BodyPart.WAIST, 74.0), s(BodyPart.NECK, 32.0), s(BodyPart.HIPS, 98.0)))!!, 2.0)
+    }
+}

@@ -22,7 +22,6 @@ import kotlinx.coroutines.isActive
 import kotlinx.coroutines.withContext
 import kotlin.math.roundToInt
 
-private val sep get() = if (Lang.arabic) "، " else ", "
 fun kcalText(n: Nutrients) = t("${n.kcal.roundToInt()} kcal, ${n.protein.roundToInt()} g protein", "${n.kcal.roundToInt()} سعرة، ${n.protein.roundToInt()} غ بروتين")
 fun servingsText(n: Double) = if (n == 1.0) t("1 serving", "حصة واحدة") else t("${n.short()} servings", "${n.short()} حصص")
 fun newMeal(items: List<MealItem> = emptyList()) = Screen.EditMeal(SavedMeal(System.currentTimeMillis(), "", items))
@@ -114,7 +113,7 @@ fun foundProducts(vm: FitViewModel, query: String): List<Food> = produceState(em
 }.value
 
 private fun clock(minute: Int) = "%02d:%02d".format(java.util.Locale.US, minute / 60, minute % 60)
-private fun icon(k: ReminderKind) = when (k) { ReminderKind.BREAKFAST -> mealIcon(Meal.BREAKFAST); ReminderKind.LUNCH -> mealIcon(Meal.LUNCH); ReminderKind.DINNER -> mealIcon(Meal.DINNER); ReminderKind.WATER -> Icons.Rounded.WaterDrop; ReminderKind.TRAINING -> Icons.Rounded.FitnessCenter; ReminderKind.WEIGH_IN -> Icons.Rounded.MonitorWeight }
+private fun icon(k: ReminderKind) = when (k) { ReminderKind.BREAKFAST -> mealIcon(Meal.BREAKFAST); ReminderKind.LUNCH -> mealIcon(Meal.LUNCH); ReminderKind.DINNER -> mealIcon(Meal.DINNER); ReminderKind.WATER -> Icons.Rounded.WaterDrop; ReminderKind.TRAINING -> Icons.Rounded.FitnessCenter; ReminderKind.WEIGH_IN -> Icons.Rounded.MonitorWeight; ReminderKind.CHECK_IN -> Icons.Rounded.EventRepeat }
 
 @Composable
 fun RemindersScreen(vm: FitViewModel) {
@@ -162,4 +161,4 @@ fun RemindersScreen(vm: FitViewModel) {
     }
 }
 
-private fun dayShort(d: Int) = t(listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[d - 1], listOf("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")[d - 1])
+fun dayShort(d: Int) = t(listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")[d - 1], listOf("الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت", "الأحد")[d - 1])

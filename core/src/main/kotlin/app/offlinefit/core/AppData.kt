@@ -8,6 +8,10 @@ import kotlinx.serialization.json.Json
     BREAKFAST("Breakfast", "الفطور"), LUNCH("Lunch", "الغداء"), DINNER("Dinner", "العشاء"), SNACK("Snacks", "وجبات خفيفة");
 
     val label get() = t(en, ar)
+    /** Minute of the day at which it is eaten when nothing else is known. */
+    val usual get() = when (this) { BREAKFAST -> 8 * 60; LUNCH -> 13 * 60; DINNER -> 19 * 60; SNACK -> 16 * 60 }
+
+    companion object { fun at(minute: Int) = when (minute / 60) { in 4..10 -> BREAKFAST; in 11..15 -> LUNCH; in 17..22 -> DINNER; else -> SNACK } }
 }
 @Serializable enum class Source { LABEL, PHOTO, SEARCH, MANUAL, BARCODE, MEAL }
 
@@ -17,8 +21,14 @@ data class FoodEntry(
     val nutrients: Nutrients, val source: Source, val nameAr: String? = null,
     /** Set when the food is also in the history, so the entry can be repeated or changed. */
     val foodId: String? = null, val grams: Double? = null,
+    /** Time of day it was eaten, in minutes. */
+    val minute: Int? = null,
 ) {
     val label get() = t(name, nameAr ?: name)
+
+    /** Entries from before version 2.2 have no time. Their id is the moment they were logged, which is right if it was the same day. */
+    fun time(zone: java.time.ZoneId = java.time.ZoneId.systemDefault()): Int = minute
+        ?: java.time.Instant.ofEpochMilli(id).atZone(zone).takeIf { it.toLocalDate().toEpochDay() == epochDay }?.let { it.hour * 60 + it.minute } ?: meal.usual
 }
 
 /** A food the person has scanned, photographed or logged, with the amount they last had. */
@@ -70,6 +80,15 @@ data class AppData(
     val look: Look = Look.DARK,
     /** Cards on the home screen that were closed. */
     val hidden: Set<String> = emptySet(),
+    /** Order of the home page, by card and page id. Unknown and missing ids are allowed. */
+    val homeOrder: List<String> = emptyList(),
+    /** The food log runs along the hours of the day; otherwise it is sorted by meals. */
+    val foodByHour: Boolean = true,
+    val program: FoodProgram? = null,
+    /** Oldest first. The last one without an end is the goal now. */
+    val goals: List<GoalRecord> = emptyList(),
+    val bodyFat: List<BodyFat> = emptyList(),
+    val sizes: List<BodySize> = emptyList(),
 ) {
     fun on(day: Long) = entries.filter { it.epochDay == day }
     fun totals(day: Long) = on(day).map { it.nutrients }.total()
@@ -87,7 +106,12 @@ data class AppData(
     }
 
     /** Version 1 kept scanned products in a list of their own. */
-    fun migrated() = if (myFoods.isEmpty()) this else copy(
+    fun migrated(): AppData = foodsMoved().let { d ->
+        // Kinds of reminder that did not exist when the data was saved.
+        d.copy(reminders = Reminder.defaults.map { r -> d.reminders.firstOrNull { it.kind == r.kind } ?: r })
+    }
+
+    private fun foodsMoved() = if (myFoods.isEmpty()) this else copy(
         version = 2, myFoods = emptyList(),
         history = history + myFoods.filter { f -> history.none { it.food.id == f.id } }
             .map { HistoryItem(it, Source.LABEL, it.portions.firstOrNull()?.grams ?: 100.0, 0, 1) },
@@ -98,6 +122,14 @@ data class AppData(
         val rest = (listOfNotNull(trainingPlan) + otherPlans).filter { it.id != p.id }
         return copy(trainingPlan = p, otherPlans = rest)
     }
+
+    /** Closes the goal that runs now and starts [goal]. A goal changed on the day it was set is replaced. */
+    fun withGoal(goal: GoalRecord): AppData = copy(goals = goals.filter { it.end != null || it.start != goal.start }.map { if (it.end == null) it.copy(end = goal.start, endKg = goal.startKg) else it } + goal)
+    val goalNow get() = goals.lastOrNull { it.end == null }
+
+    fun withBodyFat(b: BodyFat) = copy(bodyFat = (bodyFat.filter { it.epochDay != b.epochDay } + b).sortedBy { it.epochDay })
+
+    fun withSize(b: BodySize) = copy(sizes = (sizes.filter { it.epochDay != b.epochDay || it.part != b.part } + b).sortedBy { it.epochDay })
 
     fun withWeighIn(w: WeighIn) = copy(weighIns = (weighIns.filter { it.epochDay != w.epochDay } + w).sortedBy { it.epochDay })
 

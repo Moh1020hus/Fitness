@@ -75,8 +75,9 @@ object Notices {
             ReminderKind.WATER -> t("Time for a glass of water", "حان وقت كوب ماء") to t("${d.water[day] ?: 0} of ${d.waterGoal} ml today", "${d.water[day] ?: 0} من ${d.waterGoal} مل اليوم")
             ReminderKind.TRAINING -> t("Time to train", "حان وقت التدريب") to (d.trainingPlan?.days?.getOrNull(d.nextTrainingDay())?.label ?: t("Tap to see workouts for today.", "اضغط لرؤية تمارين اليوم."))
             ReminderKind.WEIGH_IN -> t("Time to weigh in", "حان وقت قياس الوزن") to t("Best in the morning before breakfast.", "الأفضل صباحًا قبل الفطور.")
+            ReminderKind.CHECK_IN -> t("Your weekly check-in", "مراجعتك الأسبوعية") to t("See how the week went and what comes next.", "اطّلع على نتائج الأسبوع وما يليه.")
         }
-        show(c, REMIND, 100 + r.kind.ordinal, title, text, when (r.kind) { ReminderKind.TRAINING -> "train"; ReminderKind.WEIGH_IN -> "weight"; ReminderKind.WATER -> "home"; else -> "diary" })
+        show(c, REMIND, 100 + r.kind.ordinal, title, text, when (r.kind) { ReminderKind.TRAINING -> "train"; ReminderKind.WEIGH_IN -> "weight"; ReminderKind.CHECK_IN -> "check"; ReminderKind.WATER -> "home"; else -> "diary" })
     }
 
     fun resting(c: Context, until: Long) = show(c, REST, 1, t("Rest", "راحة"), null, "workout") {
@@ -166,8 +167,7 @@ class FitWidget : AppWidgetProvider() {
         fun views(c: Context): RemoteViews {
             val app = c.fit(); val d = app.store.load(); useLanguage(d)
             val today = LocalDate.now().toEpochDay()
-            val moves = app.steps.log[today]
-            val plan = d.currentProfile?.let { Planner.plan(it, LocalDate.now().year, if (d.followActivity) Burned.on(today, moves, d.workouts, it.weightKg) else null) }
+            val plan = d.currentProfile?.let { p -> DayPlans(d, LocalDate.now().year) { Burned.on(it, app.steps.log[it], d.workouts, p.weightKg) }.of(today) }
             val eaten = d.totals(today)
             val kcal = plan?.let { it.targetKcal - eaten.kcal.roundToInt() }
             val protein = plan?.let { it.proteinG - eaten.protein.roundToInt() }

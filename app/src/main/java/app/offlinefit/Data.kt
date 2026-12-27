@@ -72,15 +72,33 @@ class Store(dir: File) {
 enum class ScanMode { FOOD, PACK }
 
 sealed interface Screen {
-    // The four pages of the bottom bar
+    // The pages of the bottom bar
     data object Home : Screen
     data object Journal : Screen
+    data object Strategy : Screen
     data object Train : Screen
     data object Me : Screen
 
     data object Diary : Screen
     data object Calories : Screen
     data object Weight : Screen
+    /** Choices for a goal and program; see [SetupMode]. */
+    data class Setup(val mode: SetupMode) : Screen
+    data class ProgramReady(val new: Boolean) : Screen
+    data object FirstDays : Screen
+    data object CheckIn : Screen
+    data object GoalPage : Screen
+    data object BurnPage : Screen
+    data object WeighDays : Screen
+    data object FoodDays : Screen
+    data object Body : Screen
+    data object BodyOverview : Screen
+    data object BodyFatPage : Screen
+    data class SizePage(val part: BodyPart) : Screen
+    data object Photos : Screen
+    data object NutritionPage : Screen
+    data class NutrientPage(val what: Nutrient) : Screen
+    data object EditHome : Screen
     data object StepsPage : Screen
     data object Workouts : Screen
     data object RemindersPage : Screen
@@ -116,7 +134,11 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
     val steps get() = fit.steps
     val plan get() = planOn(today)
     /** With steps switched on, the target of a day follows what was burned on that day. */
-    fun planOn(day: Long) = data.currentProfile?.let { Planner.plan(it, year, if (data.followActivity) burned(day) else null) }
+    fun planOn(day: Long) = plans.of(day)
+    /** Kept until the data or the steps change, because a page asks for many days at once. */
+    val plans get() = Triple(data, steps.log, year).let { key -> if (plansFor == key) keptPlans!! else DayPlans(data, year, ::burned).also { plansFor = key; keptPlans = it } }
+    private var plansFor: Any? = null
+    private var keptPlans: DayPlans? = null
     fun burned(day: Long) = data.currentProfile?.let { Burned.on(day, steps.log[day], data.workouts, it.weightKg) } ?: 0
     fun km(day: Long) = steps.log[day].let { m -> if (m.km > 0) m.km else Burned.km(m.steps, data.profile?.heightCm ?: 170.0) }
     val arabic get() = (data.language ?: Locale.getDefault().language) == "ar"
@@ -137,13 +159,18 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
 
     fun open(s: Screen) { stack.add(s) }
     fun back() { if (stack.size > 1) stack.removeAt(stack.lastIndex) }
-    fun tab(s: Screen) { stack.clear(); stack.add(s) }
+    fun tab(s: Screen) { at = null; stack.clear(); stack.add(s) }
     /** The food page of [day], with the home page behind it. */
-    fun diary(day: Long) { this.day = day; stack.clear(); stack.add(Screen.Home); stack.add(Screen.Diary) }
+    fun diary(day: Long) { at = null; this.day = day; stack.clear(); stack.add(Screen.Home); stack.add(Screen.Diary) }
     fun replace(s: Screen) { stack[stack.lastIndex] = s }
 
     /** The meal one would log at this hour. */
-    fun mealNow(): Meal = when (java.time.LocalTime.now().hour) { in 4..10 -> Meal.BREAKFAST; in 11..15 -> Meal.LUNCH; in 17..22 -> Meal.DINNER; else -> Meal.SNACK }
+    fun mealNow(): Meal = Meal.at(minuteNow)
+    private val minuteNow get() = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
+    /** The hour that was tapped in the food log, for the next food that is added. */
+    var at: Int? = null
+    /** Without a chosen time, a meal logged at its usual hour gets the time of now and any other its usual time. */
+    private fun timeFor(meal: Meal, day: Long) = at ?: if (day == today && Meal.at(minuteNow) == meal) minuteNow else meal.usual
 
     fun suggestions(day: Long): List<MealSuggestion> {
         val p = planOn(day) ?: return emptyList()
@@ -162,8 +189,8 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
     }
 
     /** A saved meal is one line in the diary, however many foods are in it. */
-    fun logMeal(at: Meal, day: Long, m: SavedMeal, servings: Double = 1.0) {
-        update { d -> d.copy(entries = d.entries + FoodEntry(newId(d), day, at, m.name, servings.short(), m.perServing * servings, Source.MEAL, foodId = "m-${m.id}"), savedMeals = listOf(m) + d.savedMeals.filter { it.id != m.id }) }
+    fun logMeal(meal: Meal, day: Long, m: SavedMeal, servings: Double = 1.0) {
+        update { d -> d.copy(entries = d.entries + FoodEntry(newId(d), day, meal, m.name, servings.short(), m.perServing * servings, Source.MEAL, foodId = "m-${m.id}", minute = timeFor(meal, day)), savedMeals = listOf(m) + d.savedMeals.filter { it.id != m.id }) }
         message = t("Added ${m.name}", "تمت إضافة ${m.name}")
     }
 
@@ -176,7 +203,7 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
     private fun newId(d: AppData) = maxOf(System.currentTimeMillis(), (d.entries.maxOfOrNull { it.id } ?: 0) + 1)
 
     private fun AppData.withEntry(meal: Meal, day: Long, food: Food, grams: Double, source: Source, id: Long): AppData {
-        val e = FoodEntry(id, day, meal, food.name, "${grams.short()} g", food.forGrams(grams), source, food.nameAr, food.id, grams)
+        val e = FoodEntry(id, day, meal, food.name, "${grams.short()} g", food.forGrams(grams), source, food.nameAr, food.id, grams, timeFor(meal, day))
         return copy(entries = entries + e).remember(food, source, grams, System.currentTimeMillis())
     }
 
@@ -191,6 +218,19 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
             picture(foodId).outputStream().use { Bitmap.createScaledBitmap(square, 240, 240, true).compress(Bitmap.CompressFormat.JPEG, 80, it) }
         }
     }
+
+    // Progress photos, one file per day and side.
+    val photos = Photos(File(app.filesDir, "progress"))
+
+    /** Weekly review: [accept] sets new calories from today on, otherwise the old ones stay for another week. */
+    fun checkIn(accept: Boolean) = update { d ->
+        val g = d.program ?: return@update d; val p = d.currentProfile ?: return@update d
+        d.copy(program = if (accept) nextTargets(d, g, p) else g.copy(lastCheck = today))
+    }
+    private fun nextTargets(d: AppData, g: FoodProgram, p: Profile) = Programs.retarget(g, p, plans.goal, plans.burn(today).kcal, today, p.weightKg, WEEKLY_LIMIT)
+    /** What the check-in would set. */
+    fun proposed() = data.program?.let { g -> data.currentProfile?.let { nextTargets(data, g, it) } }
+    val checkDue get() = data.program?.let { it.nextCheck() <= today } == true
 
     fun startWorkout(day: PlannedDay) {
         if (data.draft == null) update { it.copy(draft = Workout(today, day.name, emptyList(), nowMinute()), draftDay = day) }
@@ -214,3 +254,23 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
 
 /** While a workout runs, durationMin holds the minute it started. Finishing replaces it with the length. */
 fun nowMinute() = (System.currentTimeMillis() / 60000).toInt()
+
+/** Most that one check-in changes, in calories a day, so that one strange week cannot turn the plan over. */
+const val WEEKLY_LIMIT = 250
+
+enum class SetupMode { /** A new goal and program */ NEW, /** Only the goal */ GOAL, /** Only the program */ PROGRAM }
+
+enum class Side { FRONT, SIDE, BACK; val label get() = when (this) { FRONT -> t("Front", "أمام"); SIDE -> t("Side", "جانب"); BACK -> t("Back", "خلف") } }
+
+/** Progress photos. They stay in the private folder of the app and are in no backup. */
+class Photos(private val dir: File) {
+    var days by mutableStateOf(list()); private set
+    fun file(day: Long, side: Side) = File(dir, "$day-${side.name}.jpg")
+    private fun list() = dir.list().orEmpty().mapNotNull { it.substringBefore('-').toLongOrNull() }.distinct().sortedDescending()
+    fun save(day: Long, side: Side, photo: Bitmap) {
+        dir.mkdirs(); val part = File(dir, "new.part")
+        part.outputStream().use { photo.compress(Bitmap.CompressFormat.JPEG, 88, it) }
+        part.renameTo(file(day, side)); days = list()
+    }
+    fun delete(day: Long, side: Side) { file(day, side).delete(); days = list() }
+}

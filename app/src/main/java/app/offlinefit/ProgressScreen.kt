@@ -180,54 +180,39 @@ private fun Records(workouts: List<Workout>) {
 }
 
 @Composable
-private fun WeightPanel(vm: FitViewModel, plan: WeightPlan) {
+private fun ColumnScope.WeightPanel(vm: FitViewModel, plan: WeightPlan) = NumberHistory(vm, t("Weight", "الوزن"), vm.data.weighIns, kg, true, 30.0..300.0, extra = {
     val d = vm.data
-    var text by rememberSaveable { mutableStateOf("") }
-    var all by rememberSaveable { mutableStateOf(false) }
-    val kg = text.num()?.takeIf { it in 30.0..300.0 }
-    Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-        Group {
-            NumberRow(t("Today", "اليوم"), text, t("kg", "كغ")) { text = it }
-            MainButton(t("Save weight", "حفظ الوزن"), Modifier.padding(start = 12.dp, end = 12.dp, bottom = 12.dp), enabled = kg != null, quiet = true) { vm.update { it.withWeighIn(WeighIn(vm.today, kg!!)) }; text = ""; vm.message = t("Weight saved", "تم حفظ الوزن") }
-        }
-        FitCard(t("Trend", "الاتجاه"), t("Line: trend. Dots: weigh-ins.", "الخط: الاتجاه. النقاط: القياسات.")) {
-            if (d.weighIns.size > 1) {
-                Lines(WeightTrend.smooth(d.weighIns), d.weighIns, t("kg", "كغ"))
+    Card {
+        Text(t("Your pace", "سرعتك"), style = Type.head)
+        val rate = WeightTrend.kgPerWeek(d.weighIns, vm.today)
+        if (rate == null) Soft(t("Weigh in at least 4 times over 2 weeks and the app checks whether your plan works.", "سجّل وزنك 4 مرات على الأقل خلال أسبوعين ليتحقق التطبيق من نجاح خطتك."))
+        else {
+            Text(t("Last 4 weeks: ${signed(rate, 2)} kg a week. Plan: ${signed(plan.weeklyChangeKg, 2)}.", "آخر 4 أسابيع: ${signed(rate, 2)} كغ في الأسبوع. الخطة: ${signed(plan.weeklyChangeKg, 2)}."))
+            val fix = WeightTrend.suggestedAdjustment(rate, plan.weeklyChangeKg)
+            val profile = d.profile
+            if (fix == null) Soft(t("You are on track.", "أنت على المسار الصحيح."))
+            else if (d.program != null) Soft(t("Your weekly check-in takes care of the difference.", "مراجعتك الأسبوعية ستعالج الفرق."))
+            else if (profile != null) {
+                Soft(if (fix > 0) t("Eating ${abs(fix)} kcal more a day should bring you back on plan.", "زيادة ${abs(fix)} سعرة يوميًا تعيدك إلى الخطة.") else t("Eating ${abs(fix)} kcal less a day should bring you back on plan.", "تقليل ${abs(fix)} سعرة يوميًا يعيدك إلى الخطة."))
+                MainButton(t("Change my target", "تعديل هدفي"), quiet = true) { vm.update { it.copy(profile = profile.copy(kcalAdjustment = (profile.kcalAdjustment + fix).coerceIn(-600, 600))) }; vm.message = t("Daily target updated", "تم تحديث الهدف اليومي") }
             }
-            val rate = WeightTrend.kgPerWeek(d.weighIns, vm.today)
-            if (rate == null) Soft(t("Weigh in at least 4 times over 2 weeks and the app checks whether your plan works.", "سجّل وزنك 4 مرات على الأقل خلال أسبوعين ليتحقق التطبيق من نجاح خطتك."))
-            else {
-                val real = "%+.2f".format(Locale.US, rate); val want = "%+.2f".format(Locale.US, plan.weeklyChangeKg)
-                Text(t("Last 4 weeks: $real kg a week. Plan: $want.", "آخر 4 أسابيع: \u200e$real\u200e كغ في الأسبوع. الخطة: \u200e$want\u200e."))
-                val fix = WeightTrend.suggestedAdjustment(rate, plan.weeklyChangeKg)
-                val profile = d.profile
-                if (fix == null) Soft(t("You are on track.", "أنت على المسار الصحيح."))
-                else if (profile != null) {
-                    Soft(if (fix > 0) t("Eating ${abs(fix)} kcal more a day should bring you back on plan.", "زيادة ${abs(fix)} سعرة يوميًا تعيدك إلى الخطة.") else t("Eating ${abs(fix)} kcal less a day should bring you back on plan.", "تقليل ${abs(fix)} سعرة يوميًا يعيدك إلى الخطة."))
-                    MainButton(t("Change my target", "تعديل هدفي"), quiet = true) { vm.update { it.copy(profile = profile.copy(kcalAdjustment = (profile.kcalAdjustment + fix).coerceIn(-600, 600))) }; vm.message = t("Daily target updated", "تم تحديث الهدف اليومي") }
-                }
-            }
-            if (d.weighIns.isNotEmpty()) LinkButton(if (all) t("Hide the list", "إخفاء القائمة") else t("Show all weigh-ins", "عرض كل القياسات")) { all = !all }
         }
-        if (all) Group { d.weighIns.reversed().forEachIndexed { i, w ->
-            if (i > 0) Divider()
-            RowItem(date(w.epochDay), value = "${w.kg.short()} ${t("kg", "كغ")}", trail = { RoundButton(Icons.Rounded.DeleteOutline, t("Remove ${date(w.epochDay)}", "إزالة ${date(w.epochDay)}"), tint = pal.red, size = 30.dp) { vm.update { it.copy(weighIns = it.weighIns - w) } } })
-        } }
     }
-}
+    Group { RowItem(t("Weigh-in calendar", "تقويم قياس الوزن"), lead = { Badge(Icons.Rounded.CalendarMonth, pal.energy) }, chevron = true) { vm.open(Screen.WeighDays) }; Divider(64.dp); RowItem(t("Goal progress", "التقدم نحو الهدف"), lead = { Badge(Icons.Rounded.Flag, pal.accent) }, chevron = true) { vm.open(Screen.GoalPage) } }
+}, onRemove = { removeWeight(vm, it) }) { day, v -> vm.update { it.withWeighIn(WeighIn(day, v)) } }
 
 // Charts
 
-@Composable private fun series() = pal.accent
+@Composable fun series() = pal.accent
 
-private fun ticks(lo: Double, hi: Double): List<Double> {
+fun ticks(lo: Double, hi: Double): List<Double> {
     val raw = (hi - lo).coerceAtLeast(1e-6) / 3
     val mag = 10.0.pow(floor(log10(raw)))
     val step = listOf(1.0, 2.0, 5.0, 10.0).first { it * mag >= raw } * mag
     return generateSequence(floor(lo / step) * step) { it + step }.takeWhile { it < hi + step }.toList().let { t -> if (t.size < 2) listOf(t[0], t[0] + step) else t }
 }
 
-private fun Modifier.scrub(onX: (Float?) -> Unit) = pointerInput(Unit) {
+fun Modifier.scrub(onX: (Float?) -> Unit) = pointerInput(Unit) {
     awaitEachGesture {
         onX(awaitFirstDown(requireUnconsumed = false).position.x)
         while (true) { val e = awaitPointerEvent(); if (e.changes.none { it.pressed }) break; onX(e.changes.first().position.x) }
@@ -235,7 +220,7 @@ private fun Modifier.scrub(onX: (Float?) -> Unit) = pointerInput(Unit) {
 }
 
 @Composable
-private fun Lines(line: List<WeighIn>, dots: List<WeighIn>?, unit: String) {
+fun Lines(line: List<WeighIn>, dots: List<WeighIn>?, unit: String) {
     val color = series(); val ink = pal.soft; val grid = pal.line; val surface = pal.card
     val measure = rememberTextMeasurer(); val style = Type.tiny.copy(color = ink)
     var touch by remember(line.size) { mutableStateOf<Float?>(null) }
@@ -267,7 +252,7 @@ private fun Lines(line: List<WeighIn>, dots: List<WeighIn>?, unit: String) {
 }
 
 @Composable
-private fun Bars(days: List<Long>, values: List<Double>, target: Double?, unit: String) {
+fun Bars(days: List<Long>, values: List<Double>, target: Double?, unit: String) {
     val color = series(); val ink = pal.soft; val grid = pal.line; val surface = pal.card
     val measure = rememberTextMeasurer(); val style = Type.tiny.copy(color = ink)
     var touch by remember { mutableStateOf<Float?>(null) }

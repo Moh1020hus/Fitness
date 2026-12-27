@@ -53,7 +53,7 @@ class AppFlowTest {
     private fun type(label: String, value: String) { rule.onAllNodes(hasContentDescription(label) and hasSetTextAction()).onLast().near().performTextReplacement(value); rule.waitForIdle() }
     private fun see(text: String) = rule.onAllNodesWithText(text, substring = true).onFirst().assertExists()
 
-    private fun setUpProfile() = rule.runOnUiThread { vm.update { it.copy(profile = Profile(Sex.MALE, 1996, 180.0, 85.0, Activity.MODERATE, Goal.LOSE, 0.5, 78.0)) } }
+    private fun setUpProfile() = rule.runOnUiThread { vm.update { it.copy(profile = Profile(Sex.MALE, 1996, 180.0, 85.0, Activity.MODERATE, Goal.LOSE, 0.5, 78.0), foodByHour = false) } }
     private fun show(c: @Composable () -> Unit) = rule.runOnUiThread { rule.activity.setContent { FitTheme(vm.arabic, vm.data.look != Look.LIGHT) { c() } } }
 
     @Test fun setUp() {
@@ -130,9 +130,9 @@ class AppFlowTest {
         shot("21-workout"); rule.onAllNodesWithText("Skip").onLast().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); rule.mainClock.advanceTimeBy(500); rule.mainClock.autoAdvance = true
         tap("Finish workout"); assertEquals(1, vm.data.workouts.size); assertNull(vm.data.draft); assertNull(vm.data.draftDay)
         fillProgress(); shot("22-progress"); rule.onNodeWithText("Records").performScrollTo(); shot("23-progress-2"); touch("Back")
-        shot("24-home"); rule.onNodeWithText("Your weekly target").performScrollTo(); shot("25-home-2"); rule.onAllNodesWithText("Calories eaten").onLast().performScrollTo(); shot("26-home-3")
-        tap("Weight"); shot("27-weight"); tap("Change my target"); assertNotEquals(0, vm.data.profile!!.kcalAdjustment); touch("Back")
-        tap("Calories eaten"); shot("28-calories"); touch("Back"); touch("Journal"); shot("29-journal"); touch("Profile"); shot("30-profile"); tap("Steps and activity"); shot("31-steps"); touch("Back")
+        shot("24-home"); rule.onNodeWithText("Your weekly target").performScrollTo(); shot("25-home-2"); rule.onNodeWithText("Water").performScrollTo(); shot("26-home-3")
+        rule.runOnUiThread { vm.open(Screen.Weight) }; rule.waitForIdle(); shot("27-weight"); tap("Change my target"); assertNotEquals(0, vm.data.profile!!.kcalAdjustment); touch("Back")
+        tap("Your daily goals"); shot("28-calories"); touch("Back"); touch("Journal"); shot("29-journal"); touch("Profile"); shot("30-profile"); tap("Steps and activity"); shot("31-steps"); touch("Back")
     }
 
     private fun fillProgress() { rule.runOnUiThread {
@@ -173,7 +173,7 @@ class AppFlowTest {
         rule.runOnUiThread { Rest.start(app, 60); Rest.add(app, 15) }; assertEquals(listOf("Rest"), titles()); assertEquals(75, Rest.all)
         rule.runOnUiThread { Rest.over(app) }; assertEquals(listOf("Rest is over"), titles()); assertEquals(0L, Rest.until)
         rule.runOnUiThread { Rest.stop(app) }; assertTrue(titles().isEmpty())
-        ReminderKind.entries.forEach { k -> Notices.remind(app, Reminder(k, true, 0), vm.data) }; assertEquals(6, titles().size)
+        ReminderKind.entries.forEach { k -> Notices.remind(app, Reminder(k, true, 0), vm.data) }; assertEquals(7, titles().size)
     }
 
     /** Barcode results, a saved recipe, and steps that change the target. */
@@ -197,5 +197,73 @@ class AppFlowTest {
         assertNotEquals(before, vm.plan!!.targetKcal); shot("n07-home-steps")
         touch("Reminders"); tap("Water"); assertTrue(vm.data.reminders.single { it.kind == ReminderKind.WATER }.on); tap("Weigh-in"); shot("n08-reminders"); touch("Back")
         rule.runOnUiThread { rule.activity.setContentView(FitWidget.views(rule.activity).apply(rule.activity, android.widget.FrameLayout(rule.activity)), android.view.ViewGroup.LayoutParams(520, 170)) }; shot("n09-widget")
+    }
+
+    /** Two full weeks and some more of food and weight, for someone who really burns about 2,400. */
+    private fun live(days: Int) = rule.runOnUiThread {
+        val t = vm.today; val r = java.util.Random(7)
+        val foods = listOf(Triple("Oats with berries", "شوفان مع التوت", 8 * 60 + 15), Triple("Chicken with rice", "دجاج مع أرز", 12 * 60 + 40), Triple("Skyr", "سكير", 16 * 60 + 5), Triple("Lentil soup", "شوربة عدس", 19 * 60 + 30))
+        vm.update { d -> d.copy(
+            entries = (0 until days).flatMap { x -> foods.mapIndexed { i, f -> val k = listOf(420, 720, 180, 640)[i] * (0.9 + r.nextDouble() * 0.2)
+                FoodEntry(x * 10L + i + 1, t - x, Meal.entries.first { it.usual == listOf(8, 13, 16, 19)[i] * 60 }, f.first, "", Nutrients(k, k * 0.075, k * 0.11, k * 0.03, k * 0.013, k * 0.03, k * 0.01, k * 0.9), Source.MANUAL, f.second, minute = f.third) } },
+            weighIns = (0 until days).filter { it % 6 != 2 }.map { WeighIn(t - it, 85.0 + it * 0.06 + r.nextGaussian() * 0.3) }.sortedBy { it.epochDay }) }
+    }.also { rule.waitForIdle() }
+    private fun go(s: Screen) { rule.runOnUiThread { vm.tab(Screen.Home); vm.open(s) }; rule.waitForIdle() }
+
+    @Test fun programAndCheckIn() {
+        setUpProfile(); rule.waitForIdle(); touch("Strategy"); shot("p01-strategy-empty"); tap("Set up my program")
+        shot("p02-goal"); type("Target weight", "90"); see("does not fit the goal"); rule.onNodeWithText("Next").performClick(); see("What is your goal?"); type("Target weight", "78"); tap("Next")
+        shot("p03-diet"); tap("Low in carbs"); tap("Next"); tap("Lower limit"); shot("p04-floor"); tap("Usual limit"); tap("Next"); tap("Strength"); tap("Next")
+        tap("More on some days"); shot("p05-days"); tap("Next"); tap("High"); shot("p06-protein"); tap("Finish")
+        val g = vm.data.program!!; assertEquals(Diet.LOW_CARB, g.diet); assertEquals(setOf(6, 7), g.highDays); assertEquals(ProteinLevel.HIGH, g.protein); assertEquals(vm.today, vm.data.goalNow!!.start)
+        shot("p07-ready"); rule.onNodeWithText("How it was made").performScrollTo(); shot("p08-ready-2"); tap("What happens next"); shot("p09-first-days"); tap("Done"); shot("p10-strategy")
+        val old = vm.data.program!!.targets.single()
+
+        // Three weeks later: the own data says that less is burned than the formula thought.
+        live(21); rule.runOnUiThread { vm.update { d -> d.copy(program = g.copy(start = vm.today - 21, lastCheck = vm.today - 12, targets = listOf(old.copy(from = vm.today - 21))), goals = listOf(GoalRecord(vm.today - 21, 86.3, Goal.LOSE, 78.0))) } }; rule.waitForIdle()
+        assertTrue(vm.checkDue); touch("Home"); see("Your weekly check-in is ready"); touch("Strategy"); shot("p11-strategy-due"); tap("Start the check-in"); shot("p12-check-in")
+        assertTrue(vm.plans.burn(vm.today).kcal < old.burn - 100); tap("Use the new")
+        assertEquals(2, vm.data.program!!.targets.size); assertTrue(vm.data.program!!.targets[1].kcal in old.kcal - WEEKLY_LIMIT until old.kcal); assertFalse(vm.checkDue); assertEquals(old.kcal, vm.data.program!!.on(vm.today - 1).kcal)
+        tap("Goal progress"); shot("p13-goal"); touch("Back"); tap("Calories you burn"); shot("p14-burn"); touch("Back")
+        tap("Edit goal"); type("Target weight", "80"); tap("Finish"); assertEquals(80.0, vm.data.goals.single().targetKg!!, 0.0); assertEquals(vm.today - 21, vm.data.program!!.start); touch("Back")
+        tap("New goal"); tap("Gain"); type("Target weight", "88"); repeat(5) { tap("Next") }; tap("Finish"); assertEquals(2, vm.data.goals.size); assertEquals(Goal.GAIN, vm.plan!!.goal); assertTrue(vm.plan!!.targetKcal > 2000)
+        touch("Back"); see("Goal history".uppercase()); shot("p15-history")
+    }
+
+    @Test fun homeAndBody() {
+        setUpProfile(); live(33); shot("h01-home")
+        val pager = rule.onAllNodes(hasScrollToIndexAction()).onFirst()
+        for (i in 1..3) { pager.performScrollToIndex(i); shot("h0${i + 1}-page") }
+        rule.onNodeWithText("INSIGHTS").performScrollTo(); shot("h05-insights"); rule.onNodeWithText("HABITS").performScrollTo(); shot("h06-habits"); rule.onAllNodesWithText("Change this page").onLast().performScrollTo(); shot("h06-end")
+        touch("Change this page"); touch("Down: Food today"); assertEquals("insights", vm.data.homeOrder.first()); touch("Down: Rings"); touch("Up: Rings")
+        rule.onNode(hasContentDescription("Water") and isToggleable()).performScrollTo().performClick(); tap("Weight trend"); assertEquals(setOf("water", "i-trend"), vm.data.hidden); shot("h07-edit"); touch("Back"); rule.onNodeWithText("Water").assertDoesNotExist()
+        go(Screen.NutritionPage); shot("h08-nutrition"); rule.onNodeWithText("CARB BREAKDOWN").performScrollTo(); shot("h09-nutrition-2"); tap("Fiber"); shot("h10-fiber")
+
+        go(Screen.Body); shot("b01-body"); for ((name, v) in listOf("Neck" to "38", "Waist" to "90")) { tap(name); touch("Add for today"); type(name, v); tap("Save"); touch("Back") }
+        assertEquals(2, vm.data.sizes.size); shot("b02-body"); tap("Body fat"); see("From a tape measure"); rule.onAllNodesWithText("for today", substring = true).onLast().click(); assertEquals(19.5, vm.data.bodyFat.single().percent, 1.0); shot("b03-fat"); touch("Back"); tap("Full body"); shot("b04-full")
+        go(Screen.WeighDays); shot("b05-calendar"); tap("Year"); shot("b06-year"); tap("Month"); touch("${shortDate(vm.today)}, logged"); shot("b07-weigh"); type("Weight", "84.2"); tap("Save"); assertEquals(84.2, vm.data.weighIns.last().kg, 0.0)
+        fun picture(c: Int) = Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(c) }
+        rule.runOnUiThread { vm.photos.save(vm.today - 30, Side.FRONT, picture(0xFF8899AA.toInt())); vm.photos.save(vm.today, Side.FRONT, picture(0xFF99BBAA.toInt())) 
+            // The simulated Android stops if a picture is first read on another thread than this one.
+            android.graphics.BitmapFactory.decodeFile(vm.photos.file(vm.today, Side.FRONT).path) }
+        go(Screen.Photos); rule.waitForIdle(); Thread.sleep(500); shot("b08-photos"); touch("Add photos"); touch("Side, ${longDate(vm.today)}"); shot("b09-photo-sheet"); touch("Front, ${longDate(vm.today)}"); tap("Remove this photo"); assertEquals(listOf(vm.today - 30), vm.photos.days)
+        go(Screen.Weight); shot("b10-weight")
+    }
+
+    @Test fun foodByHours() {
+        setUpProfile(); live(10); rule.runOnUiThread { vm.update { it.copy(foodByHour = true) }; vm.diary(vm.today) }; rule.waitForIdle(); shot("f01-hours")
+        touch("Add at 10:00"); assertEquals(Meal.BREAKFAST, (vm.screen as Screen.AddFood).meal); type("Search food", "banana"); rule.waitUntil(20000) { rule.onAllNodesWithText("Banana, raw").fetchSemanticsNodes().isNotEmpty() }; tap("Banana"); tap("Add")
+        assertEquals(600, vm.data.entries.last().minute); assertNull(vm.at); rule.onAllNodesWithText("Banana").onFirst().performScrollTo(); shot("f02-hours-2"); tap("Banana"); see("10:00"); shot("f03-entry"); tap("Save"); touch("Choose a day"); shot("f04-days")
+        rule.runOnUiThread { vm.diary(vm.today - 1) }; rule.waitForIdle(); touch("Add at 13:00"); touch("Back"); assertNull(vm.at)
+        rule.runOnUiThread { vm.log(Meal.DINNER, vm.today - 1, vm.foods.search("Banana").first(), 100.0, Source.SEARCH) }; assertEquals(Meal.DINNER.usual, vm.data.entries.last().minute)
+    }
+
+    @Test fun arabicNewPages() {
+        rule.runOnUiThread { vm.update { it.copy(language = "ar") } }; setUpProfile(); live(33)
+        rule.runOnUiThread { val burn = 2700; vm.update { d -> d.copy(program = Programs.retarget(FoodProgram(vm.today - 12, Diet.BALANCED, false, TrainingKind.BOTH, setOf(6, 7)), d.profile!!, Goal.LOSE, burn, vm.today - 12, 86.0), goals = listOf(GoalRecord(vm.today - 100, 84.0, Goal.GAIN, 87.0, vm.today - 30, 87.1), GoalRecord(vm.today - 30, 87.0, Goal.LOSE, 78.0)),
+            sizes = listOf(BodySize(vm.today - 20, BodyPart.WAIST, 92.0), BodySize(vm.today, BodyPart.WAIST, 90.0), BodySize(vm.today, BodyPart.NECK, 38.0)), foodByHour = true) } }; rule.waitForIdle()
+        rule.runOnUiThread { vm.tab(Screen.Home) }; rule.waitForIdle(); shot("ar01-home")
+        val pager = rule.onAllNodes(hasScrollToIndexAction()).onFirst(); for (i in 1..3) { pager.performScrollToIndex(i); shot("ar02-page$i") }
+        for ((n, x) in listOf(Screen.Strategy, Screen.Setup(SetupMode.NEW), Screen.ProgramReady(false), Screen.FirstDays, Screen.CheckIn, Screen.GoalPage, Screen.BurnPage, Screen.WeighDays, Screen.Body, Screen.BodyOverview, Screen.BodyFatPage, Screen.Photos, Screen.NutritionPage, Screen.EditHome, Screen.Diary).withIndex()) { go(x); shot("ar${n + 10}") }
     }
 }
