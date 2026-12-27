@@ -1,13 +1,14 @@
 # Offline Fit
 
-An Android app for food, weight and training that works entirely on the phone. It has no internet permission.
+An Android app for food, weight and training that works entirely on the phone. It has no internet permission. English and Arabic.
 
-- **Scan a food label**: reads calories, protein, carbs and fat from the nutrition table (English labels, US and UK/EU layouts).
-- **Photo of a dish**: names the dish, then you pick the portion size and get an estimate.
-- **Search**: about 12,900 foods from USDA data.
+- **Scan a food label**: the camera reads the nutrition table by itself. German and English first, also French, Italian, Spanish, Dutch, Polish and Turkish. Arabic labels are read from a photo.
+- **Photo of food**: recognises about 320 everyday foods and dishes. You confirm the food and pick the portion.
+- **Food history**: everything scanned, photographed or logged can be added again with one tap.
+- **Meal suggestions**: meals for the rest of the day that fit the calories and protein left in the plan and prefer foods from the history.
 - **Weight plan**: lose, maintain or gain, from height, weight, age, sex and activity, with safety limits. Weigh-ins correct the target over time.
-- **Training plans**: six goals, three equipment levels, 2 to 6 days a week, with advice on when to add weight or reps.
-- **Progress**: weight trend, calories per day, workouts, best lifts. Backup to a file.
+- **Training**: build your own plan, let the app build one for a goal, or use ready workouts such as calisthenics and leg day. Suggestions follow what has rested longest.
+- **Progress**: weight trend, calories per day, workouts, records. Backup to a file.
 
 ## Build
 
@@ -15,7 +16,7 @@ Needs JDK 17 or newer and the Android SDK (platform 36). Set `sdk.dir` in `local
 
 ```
 ./gradlew :app:assembleDebug        # app/build/outputs/apk/debug
-./gradlew :core:test :app:testDebugUnitTest   # tests, no phone needed
+./gradlew :core:test :app:testDebugUnitTest   # tests, no phone needed; screenshots go to app/build/screens
 ./gradlew :app:connectedDebugAndroidTest      # label and photo tests on a phone or emulator
 ```
 
@@ -23,17 +24,21 @@ A release build is signed when `fitKeystore` and `fitKeystorePassword` are set i
 
 ## Code
 
-- `core/`: plain Kotlin with no Android code. Label parsing, calorie plan, training plans, saved data.
-- `app/`: the screens, camera flow, text recognition and photo model.
-- `tools/`: builds `foods.tsv` and `dishes.tsv` from the public downloads. `dish_map.txt` links the dishes the photo model knows to USDA foods.
+- `core/`: plain Kotlin with no Android code. Label parsing, calorie plan, meal planner, training plans, saved data. Texts are written as English and Arabic pairs, `t("Save", "حفظ")`.
+- `app/`: the screens, camera, text readers and photo model.
+- `tools/`: `build_food_data.py` makes the food lists from the public USDA downloads and `catalogue.txt`. `build_food_model.py` turns the catalogue names into vectors for the photo model. To teach the app a new food, add a line to `catalogue.txt` and run both.
 
 ## Limits
 
-- The photo model only names dishes. It cannot see weight, oil or sugar, so its calories are a rough estimate. On 600 test photos of 10 dishes, the right food was the first guess about 6 times in 10 and among the six choices about 8 times in 10. It does not know plain foods such as grilled salmon.
+- The photo model sees which food it is, not how much. Portions, oil and sugar are guesses, so its calories are rough.
+- On 382 test photos the first guess was right for 96% of plain foods and 85% of dishes, and the right food was among the first five for 98 to 99%.
+- Arabic labels: names read well. Arabic digits (٠ to ٩) are less reliable than 0 to 9, so check the numbers.
 - The numbers are estimates and not medical advice.
 
 ## Data and models
 
 - USDA FoodData Central, survey foods (October 2024) and SR Legacy (public domain).
-- Google AIY Vision Classifier `food_V1`.
-- Google ML Kit text recognition, bundled.
+- Photo model: SigLIP 2 base patch16-224 by Google (Apache-2.0), 4-bit ONNX export from onnx-community.
+- Arabic text: PaddleOCR PP-OCRv5 mobile detection and Arabic recognition (Apache-2.0).
+- Latin text: Google ML Kit text recognition, bundled. ONNX Runtime (MIT).
+- Fonts: Inter and IBM Plex Sans Arabic (SIL Open Font License 1.1).

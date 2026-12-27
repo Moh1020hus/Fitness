@@ -37,7 +37,11 @@ data class Portion(val label: String, val grams: Double)
 
 /** A food with values per 100 g. */
 @Serializable
-data class Food(val id: String, val name: String, val per100: Nutrients, val portions: List<Portion> = emptyList()) {
+data class Food(
+    val id: String, val name: String, val per100: Nutrients, val portions: List<Portion> = emptyList(), val nameAr: String? = null,
+) {
+    val label get() = t(name, nameAr ?: name)
+
     fun forGrams(grams: Double) = per100 * (grams / 100.0)
 }
 
@@ -45,6 +49,7 @@ data class Food(val id: String, val name: String, val per100: Nutrients, val por
 class FoodDatabase(val foods: List<Food>) {
     private val byId = foods.associateBy { it.id }
     private val words = foods.map { tokens(it.name) }
+    private val arabicWords = foods.map { f -> f.nameAr?.let(::tokens).orEmpty() }
 
     operator fun get(id: String) = byId[id]
 
@@ -52,8 +57,9 @@ class FoodDatabase(val foods: List<Food>) {
     fun search(query: String, limit: Int = 40): List<Food> {
         val q = tokens(query)
         if (q.isEmpty()) return emptyList()
+        val arabic = query.any { it in '\u0600'..'\u06ff' }
         return foods.indices.mapNotNull { i ->
-            val w = words[i]
+            val w = if (arabic) arabicWords[i] else words[i]
             var score = 0
             for (t in q) {
                 val at = w.indices.filter { w[it].startsWith(t) || (t.endsWith("s") && w[it] == t.dropLast(1)) }
@@ -61,12 +67,23 @@ class FoodDatabase(val foods: List<Food>) {
                 val exact = at.firstOrNull { w[it] == t || w[it].trimEnd('s') == t.trimEnd('s') }
                 score += (exact ?: (at.first() + 4)) * 3
             }
-            i to score + w.size
+            // The short everyday foods come before the thousands of detailed ones.
+            i to score + w.size - if (foods[i].id.startsWith("c-")) 4 else 0
         }.sortedBy { it.second }.take(limit).map { foods[it.first] }
     }
 
     companion object {
-        private fun tokens(s: String) = s.lowercase().split(Regex("[^\\p{L}\\p{N}%]+")).filter { it.isNotEmpty() }
+        /** id, English, Arabic, 8 nutrients per 100 g, grams of a medium portion */
+        fun parseCatalogue(lines: Sequence<String>): List<Food> = lines.filter { it.isNotBlank() }.map { line ->
+            val c = line.split('\t')
+            fun opt(i: Int) = c[i].toDoubleOrNull()
+            fun num(i: Int) = opt(i) ?: 0.0
+            Food(c[0], c[1], Nutrients(num(3), num(4), num(5), num(6), opt(7), opt(8), opt(9), opt(10)), listOf(Portion(MEDIUM, num(11))), c[2])
+        }.toList()
+
+        const val MEDIUM = "medium"
+
+        private fun tokens(s: String) = plainArabic(s.lowercase()).split(Regex("[^\\p{L}\\p{N}%]+")).filter { it.isNotEmpty() }
 
         /** id, name, kcal, protein, carbs, fat, fiber, sugar, satFat, sodiumMg, "label=grams|label=grams" */
         fun parseTsv(lines: Sequence<String>) = FoodDatabase(
@@ -85,5 +102,22 @@ class FoodDatabase(val foods: List<Food>) {
                 )
             }.toList(),
         )
+    }
+}
+
+/** Spelling variants that people type interchangeably, reduced to one. Also turns Arabic digits into 0 to 9. */
+fun plainArabic(s: String): String = buildString(s.length) {
+    for (c in s) when (c) {
+        'أ', 'إ', 'آ', 'ٱ' -> append('ا')
+        'ى', 'ی', 'ئ' -> append('ي')
+        'ة' -> append('ه')
+        'ؤ' -> append('و')
+        'ک' -> append('ك')
+        'ـ', in '\u064b'..'\u0652' -> {}
+        in '٠'..'٩' -> append('0' + (c - '٠'))
+        in '۰'..'۹' -> append('0' + (c - '۰'))
+        '٫' -> append('.')
+        '٬' -> append(',')
+        else -> append(c)
     }
 }

@@ -1,0 +1,24 @@
+# catalogue name | what it looks like, in plain English (added to the name when the photo model learns it)
+Käsespätzle | german egg noodles with melted cheese and fried onions
+Döner kebab | sliced meat and salad in a pita bread sandwich
+Leberkäse | a thick slice of german baked meat loaf
+Quark | a bowl of thick white creamy curd cheese
+Kabsa | spiced arabic rice with chicken on a platter
+Mandi | yellow arabic rice with roasted lamb on a platter
+Mansaf | jordanian lamb on rice with white yogurt sauce
+Maqluba | upside-down rice with eggplant and chicken
+Koshari | egyptian rice, lentils, pasta, tomato sauce and fried onions
+Ful medames | mashed fava beans with olive oil in a bowl
+Molokhia | green leafy arabic soup stew
+Kunafa | orange shredded pastry dessert with cheese and pistachio
+Basbousa | square semolina cake with an almond on top
+Maamoul | round moulded arabic cookies dusted with powdered sugar
+Börek | flaky filled turkish pastry
+Lahmacun | thin turkish flatbread topped with minced meat
+Flammkuchen | thin rectangular tart with cream, onions and bacon
+Ayran | a glass of white yogurt drink
+Labneh | a white creamy yogurt dip with olive oil
+Currywurst | sliced sausage covered with curry ketchup
+Edamame | green soybean pods in a bowl
+Shish tawook | grilled chicken skewers
+Hard cheese | slices or a block of yellow cheese

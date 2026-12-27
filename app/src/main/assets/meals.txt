@@ -1,0 +1,71 @@
+# b breakfast, m lunch or dinner, s snack | English | Arabic | catalogue food and grams; ...
+b|Oatmeal with banana and walnuts|شوفان بالموز والجوز|Oatmeal 250; Banana 100; Walnuts 15
+b|Oatmeal with quark and blueberries|شوفان بالكوارك والتوت الأزرق|Oatmeal 200; Quark 150; Blueberries 80
+b|Greek yogurt with berries and almonds|زبادي يوناني بالتوت واللوز|Greek yogurt 250; Strawberries 100; Almonds 20; Honey 10
+bs|Quark with apple and nuts|كوارك بالتفاح والمكسرات|Quark 250; Apple 120; Nuts 15
+b|Scrambled eggs with whole wheat bread|بيض مخفوق مع خبز أسمر|Scrambled eggs 130; Whole wheat bread 60; Tomato 100
+b|Boiled eggs, rye bread and cucumber|بيض مسلوق وخبز الجاودار وخيار|Boiled egg 110; Rye bread 70; Butter 5; Cucumber 100
+b|Labneh, pita, olives and vegetables|لبنة وخبز وزيتون وخضار|Labneh 80; Pita bread 65; Olives 25; Cucumber 100; Tomato 100
+b|Ful medames with bread|فول مدمس مع الخبز|Ful medames 220; Pita bread 50; Tomato 80
+b|Shakshouka with bread|شكشوكة مع الخبز|Shakshouka 280; Whole wheat bread 50
+b|Halloumi, egg and tomato|حلوم وبيض وطماطم|Halloumi 50; Boiled egg 55; Tomato 120; Whole wheat bread 50
+b|Hummus with pita and a boiled egg|حمص مع خبز وبيضة مسلوقة|Hummus 70; Pita bread 55; Boiled egg 55; Cucumber 80
+b|Cheese bread roll with fruit|خبز بالجبن مع فاكهة|Bread roll 55; Hard cheese 35; Bell pepper 60; Apple 120
+b|Cottage cheese on rye bread|جبن قريش على خبز الجاودار|Cottage cheese 150; Rye bread 80; Radishes 40
+b|Avocado toast with egg|توست بالأفوكادو والبيض|Avocado toast 120; Boiled egg 55
+b|Smoked salmon on rye bread|سلمون مدخن على خبز الجاودار|Smoked salmon 60; Rye bread 80; Cottage cheese 60; Cucumber 60
+b|Muesli with milk and berries|ميوسلي بالحليب والتوت|Muesli with milk 220; Raspberries 80
+b|Omelette with mushrooms and bread|أومليت بالفطر مع الخبز|Omelette 130; Mushrooms 70; Whole wheat bread 40
+b|Peanut butter toast with banana|توست بزبدة الفول السوداني والموز|Whole wheat bread 60; Peanut butter 25; Banana 80
+b|Feta, vegetables and bread|فطور بالفيتا والخضار والخبز|Feta cheese 50; Cucumber 100; Tomato 100; Whole wheat bread 60; Olives 15
+b|Pancakes with quark and berries|بان كيك بالكوارك والتوت|Pancakes 100; Quark 150; Strawberries 100
+m|Grilled chicken, rice and broccoli|دجاج مشوي وأرز وبروكلي|Grilled chicken breast 160; White rice 180; Broccoli 150; Olive oil 5
+m|Chicken with sweet potato and salad|دجاج مع بطاطا حلوة وسلطة|Grilled chicken breast 160; Sweet potato 200; Garden salad 120
+m|Salmon, potatoes and green beans|سلمون وبطاطس وفاصوليا خضراء|Grilled salmon 140; Potatoes, boiled 200; Green beans 130
+m|Grilled fish with bulgur and salad|سمك مشوي مع برغل وسلطة|Grilled fish 170; Bulgur 180; Garden salad 120
+m|Steak with baked potato and vegetables|ستيك مع بطاطس وخضار|Steak 160; Baked potato 220; Roasted vegetables 120
+m|Shish tawook with rice and fattoush|شيش طاووق مع أرز وفتوش|Shish tawook 170; White rice 160; Fattoush 130
+m|Kebab skewers with bulgur and salad|كباب مع برغل وسلطة|Kebab skewers 120; Bulgur 180; Garden salad 150
+m|Lentil soup with bread and yogurt|شوربة عدس مع خبز وزبادي|Lentil soup 350; Pita bread 50; Greek yogurt 120
+m|Mujaddara: lentils, rice and yogurt|مجدرة: عدس وأرز مع زبادي|Lentils 180; White rice 130; Greek yogurt 120; Onion 40
+m|Chickpea salad with feta|سلطة حمص بالفيتا|Chickpeas 160; Feta cheese 50; Cucumber 100; Tomato 120
+m|Tuna salad bowl with egg and beans|سلطة تونة بالبيض والفاصوليا|Tuna, canned 130; Boiled egg 55; Kidney beans 100; Lettuce 80; Tomato 100; Olive oil 8
+m|Chicken wrap with salad|لفائف الدجاج مع سلطة|Chicken wrap 230; Garden salad 120
+m|Beef stir-fry with rice|لحم بقري بالبروكلي مع الأرز|Beef with broccoli 260; White rice 170
+m|Tofu and vegetable stir-fry with rice|توفو وخضار مع الأرز|Tofu 200; Stir-fried vegetables 200; Brown rice 160
+m|Chicken curry with rice|دجاج بالكاري مع الأرز|Chicken curry 260; White rice 150; Yogurt 80
+m|Dal with rice and yogurt|دال مع الأرز والزبادي|Dal 250; White rice 150; Greek yogurt 100
+m|Spaghetti bolognese with salad|سباغيتي بولونيز مع سلطة|Spaghetti bolognese 300; Garden salad 120
+m|Pasta with tuna and tomato|معكرونة بالتونة والطماطم|Spaghetti with tomato sauce 260; Tuna, canned 100
+m|Shrimp with couscous and zucchini|روبيان مع كسكس وكوسا|Shrimp 170; Couscous 180; Zucchini 130
+m|Chicken kabsa with salad|كبسة دجاج مع سلطة|Kabsa 330; Garden salad 120
+m|Freekeh with chicken|فريكة بالدجاج|Freekeh with chicken 380; Yogurt 80
+m|Stuffed vegetables with yogurt|محاشي مع زبادي|Stuffed vegetables 260; Greek yogurt 120
+m|Molokhia with chicken and rice|ملوخية بالدجاج والأرز|Molokhia 220; Roast chicken 100; White rice 130
+m|Tajine with couscous|طاجن مع كسكس|Tajine 320; Couscous 130
+m|Koshari with salad|كشري مع سلطة|Koshari 330; Garden salad 120
+m|Döner plate, homemade style|طبق دونر منزلي|Grilled chicken breast 130; Pita bread 60; Garden salad 150; Yogurt 80
+m|Baked potato with quark and salad|بطاطس بالفرن مع كوارك وسلطة|Baked potato 280; Quark 200; Garden salad 120; Olive oil 8
+m|Beef goulash with potatoes|غولاش لحم مع بطاطس|Goulash 300; Potatoes, boiled 160; Red cabbage 100
+m|Roast chicken with vegetables|دجاج مشوي بالفرن مع خضار|Roast chicken 160; Roasted vegetables 180; Potatoes, boiled 130
+m|Chili con carne with rice|تشيلي باللحم مع الأرز|Chili con carne 300; White rice 130
+m|Greek salad with chicken and bread|سلطة يونانية بالدجاج والخبز|Greek salad 220; Grilled chicken breast 130; Baguette 50
+m|Quinoa bowl with salmon and avocado|كينوا مع سلمون وأفوكادو|Quinoa 160; Grilled salmon 110; Avocado 50; Cucumber 80
+m|Omelette with potatoes and salad|أومليت مع بطاطس وسلطة|Omelette 160; Potatoes, boiled 180; Garden salad 120
+m|Vegetable soup with chicken and bread|شوربة خضار بالدجاج والخبز|Vegetable soup 350; Grilled chicken breast 120; Rye bread 60
+m|Meatballs with mashed potatoes and peas|كرات لحم مع بطاطس مهروسة وبازلاء|Meatballs 160; Mashed potatoes 200; Peas 100
+s|Apple and almonds|تفاح ولوز|Apple 150; Almonds 20
+s|Greek yogurt with honey|زبادي يوناني بالعسل|Greek yogurt 180; Honey 8
+s|Dates and walnuts|تمر وجوز|Dates 30; Walnuts 12
+s|Banana|موز|Banana 130
+s|Carrots with hummus|جزر مع الحمص|Carrot 120; Hummus 50
+s|Cottage cheese with tomato|جبن قريش مع الطماطم|Cottage cheese 160; Tomato 100
+s|Protein shake|مشروب بروتين|Protein shake 300
+s|Two boiled eggs|بيضتان مسلوقتان|Boiled egg 110
+s|Rice cakes with peanut butter|كعك الأرز بزبدة الفول السوداني|Rice cakes 18; Peanut butter 18
+s|Quark with raspberries|كوارك بتوت العليق|Quark 200; Raspberries 80
+s|Fruit salad|سلطة فواكه|Fruit salad 220
+s|Edamame|إدامامي|Edamame 120
+s|Orange and pistachios|برتقال وفستق|Orange 150; Pistachios 15
+s|Popcorn|فشار|Popcorn 30
+s|Dark chocolate and strawberries|شوكولاتة داكنة وفراولة|Dark chocolate 15; Strawberries 150

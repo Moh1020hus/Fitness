@@ -5,123 +5,123 @@ import androidx.activity.ComponentActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.animation.*
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ShowChart
-import androidx.compose.material.icons.filled.FitnessCenter
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Restaurant
-import androidx.compose.material3.*
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.material3.Icon
+import androidx.compose.material3.Text
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.selected
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.viewmodel.compose.viewModel
-import java.util.Locale
+import app.offlinefit.core.t
+import kotlinx.coroutines.delay
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
-        setContent { FitTheme { FitApp(viewModel()) } }
+        setContent { val vm: FitViewModel = viewModel(); FitTheme(vm.arabic) { FitApp(vm) } }
     }
 }
-
-private val Light = lightColorScheme(
-    primary = Color(0xFF0B6B4F), onPrimary = Color.White, primaryContainer = Color(0xFFCDEBDD), onPrimaryContainer = Color(0xFF05382A),
-    secondaryContainer = Color(0xFFDCEBE3), onSecondaryContainer = Color(0xFF14382B),
-    background = Color(0xFFF7F8F6), surface = Color(0xFFF7F8F6), surfaceContainer = Color(0xFFECEFEB),
-    surfaceContainerHighest = Color(0xFFE3E8E3), surfaceContainerLow = Color.White, onSurface = Color(0xFF191C1A), onSurfaceVariant = Color(0xFF55605A),
-)
-private val Dark = darkColorScheme(
-    primary = Color(0xFF7FD6B3), onPrimary = Color(0xFF00382A), primaryContainer = Color(0xFF14513E), onPrimaryContainer = Color(0xFFCDEBDD),
-    secondaryContainer = Color(0xFF26463A), onSecondaryContainer = Color(0xFFD3E8DD),
-    background = Color(0xFF111412), surface = Color(0xFF111412), surfaceContainer = Color(0xFF1C211E),
-    surfaceContainerHighest = Color(0xFF2A312D), surfaceContainerLow = Color(0xFF191E1B), onSurface = Color(0xFFE6EAE6), onSurfaceVariant = Color(0xFFA9B4AD),
-)
-
-@Composable
-fun FitTheme(dark: Boolean = isSystemInDarkTheme(), content: @Composable () -> Unit) =
-    MaterialTheme(colorScheme = if (dark) Dark else Light, content = content)
 
 @Composable
 fun FitApp(vm: FitViewModel) {
-    if (vm.data.profile == null) { ProfileForm(vm, first = true); return }
+    // A new language redraws everything.
+    key(vm.arabic) { if (vm.data.profile == null) Box(Modifier.imePadding()) { ProfileForm(vm, first = true) } else Screens(vm) }
+}
+
+@Composable
+private fun Screens(vm: FitViewModel) {
     BackHandler(vm.stack.size > 1) { vm.back() }
     BackHandler(vm.stack.size == 1 && vm.screen != Screen.Today) { vm.tab(Screen.Today) }
-    val snack = remember { SnackbarHostState() }
-    LaunchedEffect(vm.message) { vm.message?.let { vm.message = null; snack.showSnackbar(it) } }
-    Scaffold(
-        snackbarHost = { SnackbarHost(snack) },
-        bottomBar = {
-            if (vm.stack.size == 1) NavigationBar {
-                listOf(
-                    Triple(Screen.Today, "Food", Icons.Default.Restaurant), Triple(Screen.Train, "Training", Icons.Default.FitnessCenter),
-                    Triple(Screen.Progress, "Progress", Icons.AutoMirrored.Filled.ShowChart), Triple(Screen.Plan, "My plan", Icons.Default.Person),
-                ).forEach { (s, label, icon) ->
-                    NavigationBarItem(vm.screen == s, { vm.tab(s) }, { Icon(icon, null) }, label = { Text(label) })
-                }
-            }
-        },
-    ) { pad ->
-        Box(Modifier.padding(pad).consumeWindowInsets(pad).imePadding()) {
-            when (val s = vm.screen) {
+    Box(Modifier.fillMaxSize().background(pal.page)) {
+        val depth = vm.stack.size
+        var before by remember { mutableIntStateOf(depth) }
+        val deeper = depth >= before
+        SideEffect { before = depth }
+        AnimatedContent(
+            // Changes inside one screen, such as another scan mode, must not replay the entrance.
+            vm.screen, Modifier.fillMaxSize().imePadding(), contentKey = { it::class },
+            transitionSpec = {
+                if (depth == 1 && deeper) fadeIn(tween(160)) togetherWith fadeOut(tween(120))
+                else if (deeper) (slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(280)) + fadeIn(tween(200))) togetherWith fadeOut(tween(200))
+                else fadeIn(tween(200)) togetherWith (slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(260)) + fadeOut(tween(220)))
+            }, label = "screen",
+        ) { s ->
+            when (s) {
                 Screen.Today -> TodayScreen(vm)
                 Screen.Train -> TrainScreen(vm)
                 Screen.Progress -> ProgressScreen(vm)
-                Screen.Plan -> PlanScreen(vm)
+                Screen.Me -> MeScreen(vm)
                 Screen.EditProfile -> ProfileForm(vm, first = false)
-                Screen.EditTraining -> TrainingForm(vm)
-                Screen.WorkoutNow -> WorkoutScreen(vm)
+                Screen.History -> HistoryScreen(vm)
                 is Screen.AddFood -> AddFoodScreen(vm, s.meal, s.day)
+                is Screen.Scan -> ScanScreen(vm, s)
+                Screen.BuildPlan -> BuildPlanScreen(vm)
+                Screen.Ideas -> IdeasScreen(vm)
+                is Screen.EditPlan -> EditPlanScreen(vm, s.plan)
+                Screen.WorkoutNow -> WorkoutScreen(vm)
             }
         }
+        if (vm.stack.size == 1) TabBar(vm, Modifier.align(Alignment.BottomCenter))
+        Notice(vm, Modifier.align(Alignment.TopCenter))
     }
 }
 
-// Shared pieces
-
+/** Floating bar with the camera in the middle, because scanning is what the app is opened for most. */
 @Composable
-fun Page(title: String, onBack: (() -> Unit)? = null, content: @Composable ColumnScope.() -> Unit) =
-    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 16.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-        Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
-            if (onBack != null) IconButton(onBack) { Icon(Icons.AutoMirrored.Filled.ArrowBack, "Back") }
-            Text(title, style = MaterialTheme.typography.headlineMedium)
+private fun TabBar(vm: FitViewModel, modifier: Modifier) =
+    Row(
+        modifier.navigationBarsPadding().padding(horizontal = 16.dp, vertical = 10.dp).fillMaxWidth().shadow(18.dp, RoundedCornerShape(34.dp), ambientColor = Color(0x33000000), spotColor = Color(0x33000000))
+            .clip(RoundedCornerShape(34.dp)).background(if (pal.dark) Color(0xFF2A2A2C) else Color.White).padding(horizontal = 6.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Tab(vm, Screen.Today, t("Food", "الطعام"), Icons.Rounded.Restaurant)
+        Tab(vm, Screen.Train, t("Training", "التدريب"), Icons.Rounded.FitnessCenter)
+        Box(Modifier.weight(1f), Alignment.Center) {
+            Box(Modifier.size(54.dp).press { vm.day = vm.today; vm.open(Screen.Scan(ScanMode.FOOD, vm.mealNow(), vm.today)) }.clip(CircleShape).background(pal.accent).semantics { contentDescription = t("Scan food or a label", "مسح طعام أو ملصق") }, Alignment.Center) {
+                Icon(Icons.Rounded.CameraAlt, null, Modifier.size(26.dp), tint = pal.onAccent)
+            }
         }
-        content()
-        Spacer(Modifier.height(16.dp))
+        Tab(vm, Screen.Progress, t("Progress", "التقدم"), Icons.Rounded.BarChart)
+        Tab(vm, Screen.Me, t("My plan", "خطتي"), Icons.Rounded.Person)
     }
 
 @Composable
-fun Panel(modifier: Modifier = Modifier, content: @Composable ColumnScope.() -> Unit) =
-    Card(modifier.fillMaxWidth(), colors = CardDefaults.cardColors(MaterialTheme.colorScheme.surfaceContainerLow)) {
-        Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = content)
+private fun RowScope.Tab(vm: FitViewModel, s: Screen, label: String, icon: ImageVector) {
+    val on = vm.screen == s
+    Column(Modifier.weight(1f).heightIn(min = 54.dp).press(role = Role.Tab) { vm.tab(s) }.semantics { selected = on }, Arrangement.Center, Alignment.CenterHorizontally) {
+        Icon(icon, null, Modifier.size(25.dp), tint = if (on) pal.accent else pal.soft)
+        Text(label, style = Type.tiny.copy(fontWeight = if (on) FontWeight.SemiBold else FontWeight.Medium), color = if (on) pal.accent else pal.soft, maxLines = 1)
     }
+}
 
+/** Short confirmation that slides in under the clock and leaves by itself. */
 @Composable
-fun Muted(text: String, modifier: Modifier = Modifier) =
-    Text(text, modifier, color = MaterialTheme.colorScheme.onSurfaceVariant, style = MaterialTheme.typography.bodyMedium)
-
-@Composable
-fun NumberField(label: String, value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier, error: Boolean = false, hint: String? = null, unit: String? = null) =
-    OutlinedTextField(
-        value, { onChange(it.filter { c -> c.isDigit() || c == '.' || c == ',' }.take(7)) }, modifier, label = { Text(label, maxLines = 1) }, singleLine = true,
-        suffix = unit?.let { { Text(it) } }, isError = error, supportingText = hint?.let { { Text(it) } }, keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
-    )
-
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-fun <T> Choices(options: List<T>, selected: T?, label: (T) -> String, onPick: (T) -> Unit) =
-    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        options.forEach { FilterChip(it == selected, { onPick(it) }, { Text(label(it)) }) }
+private fun Notice(vm: FitViewModel, modifier: Modifier) {
+    var shown by remember { mutableStateOf("") }
+    LaunchedEffect(vm.message) { vm.message?.let { shown = it; delay(2400); vm.message = null } }
+    AnimatedVisibility(vm.message != null, modifier.statusBarsPadding().padding(top = 6.dp, start = 24.dp, end = 24.dp), enter = slideInVertically { -it } + fadeIn(), exit = slideOutVertically { -it } + fadeOut()) {
+        Row(Modifier.shadow(12.dp, RoundedCornerShape(24.dp)).clip(RoundedCornerShape(24.dp)).background(if (pal.dark) Color(0xFF3A3A3C) else Color(0xFF1C1C1E)).padding(horizontal = 18.dp, vertical = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Rounded.CheckCircle, null, Modifier.size(20.dp), tint = Color(0xFF30D158)); Spacer(Modifier.width(8.dp))
+            Text(shown, style = Type.sub.copy(fontWeight = FontWeight.SemiBold), color = Color.White, textAlign = TextAlign.Start)
+        }
     }
-
-fun String.num(): Double? = replace(',', '.').toDoubleOrNull()
-fun Double.short(): String = if (kotlin.math.abs(this - Math.rint(this)) < 0.05) "%.0f".format(Locale.US, this) else "%.1f".format(Locale.US, this)
-fun Int.grouped(): String = "%,d".format(Locale.US, this)
+}

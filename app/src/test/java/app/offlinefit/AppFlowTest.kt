@@ -1,9 +1,9 @@
 package app.offlinefit
 
 import android.graphics.Bitmap
-
+import android.view.View
+import android.view.WindowManager
 import androidx.activity.compose.setContent
-import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createAndroidComposeRule
@@ -27,79 +27,136 @@ class AppFlowTest {
     private val vm get() = androidx.lifecycle.ViewModelProvider(rule.activity)[FitViewModel::class.java]
 
     // The view model factory keeps the first test's Application, so all tests share one data file.
-    @After fun clearData() { rule.waitForIdle(); Thread.sleep(300); vm.getApplication<FitApplication>().filesDir.listFiles()?.forEach { it.delete() } }
+    @After fun clearData() { rule.waitForIdle(); Thread.sleep(300); vm.getApplication<FitApplication>().filesDir.listFiles()?.forEach { it.deleteRecursively() }; Lang.arabic = false }
 
+    /** Draws the app window and any sheet above it. */
     private fun shot(name: String) {
         rule.waitForIdle()
-        val v = rule.activity.window.decorView
-        val b = Bitmap.createBitmap(v.width, v.height, Bitmap.Config.ARGB_8888)
-        rule.runOnUiThread { v.draw(android.graphics.Canvas(b)) }
+        val main = rule.activity.window.decorView
+        val b = Bitmap.createBitmap(main.width, main.height, Bitmap.Config.ARGB_8888)
+        rule.runOnUiThread {
+            val g = Class.forName("android.view.WindowManagerGlobal").getMethod("getInstance").invoke(null)!!
+            @Suppress("UNCHECKED_CAST") val views = g.javaClass.getDeclaredField("mViews").apply { isAccessible = true }.get(g) as List<View>
+            val c = android.graphics.Canvas(b)
+            views.forEach { v ->
+                if (v !== main) { val lp = v.layoutParams as? WindowManager.LayoutParams; if (lp != null) c.drawColor(0x55000000) }
+                v.draw(c)
+            }
+        }
         File("build/screens").apply { mkdirs() }.resolve("$name.png").outputStream().use { b.compress(Bitmap.CompressFormat.PNG, 100, it) }
     }
-    private fun tap(text: String) { rule.onAllNodesWithText(text).filterToOne(hasClickAction()).performScrollToIfNeeded().performClick() }
-    private fun SemanticsNodeInteraction.performScrollToIfNeeded() = apply { runCatching { performScrollTo() } }
-    private fun type(label: String, value: String) { rule.onNode(hasText(label) and hasSetTextAction()).performScrollToIfNeeded().performTextReplacement(value) }
+    private fun SemanticsNodeInteraction.near() = apply { runCatching { performScrollTo() } }
+    // The action itself, not a finger: a button that floats above the page would catch the touch.
+    private fun SemanticsNodeInteraction.click() { near(); performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); rule.waitForIdle() }
+    private fun tap(text: String) { rule.onAllNodes(hasClickAction() and (hasText(text) or hasAnyDescendant(hasText(text)))).onLast().click() }
+    private fun touch(label: String) { rule.onAllNodesWithContentDescription(label).onLast().click() }
+    private fun type(label: String, value: String) { rule.onAllNodes(hasContentDescription(label) and hasSetTextAction()).onLast().near().performTextReplacement(value); rule.waitForIdle() }
+    private fun see(text: String) = rule.onAllNodesWithText(text, substring = true).onFirst().assertExists()
 
-    private fun setUpProfile() {
-        tap("Male"); type("Age", "30"); type("Height", "180"); type("Weight", "85"); tap("Lose weight"); type("Target weight kg (optional)", "78")
-        shot("01-setup"); tap("Make my plan")
-    }
+    private fun setUpProfile() = rule.runOnUiThread { vm.update { it.copy(profile = Profile(Sex.MALE, 1996, 180.0, 85.0, Activity.MODERATE, Goal.LOSE, 0.5, 78.0)) } }
+    private fun show(c: @Composable () -> Unit) = rule.runOnUiThread { rule.activity.setContent { FitTheme(vm.arabic) { c() } } }
 
-    @Test fun setupRefusesEmptyForm() {
+    @Test fun setUp() {
+        rule.onAllNodesWithText("Make my plan").onLast().performClick(); assertNull(vm.data.profile)
+        shot("01-welcome"); type("Age", "30"); type("Height", "18"); see("height 120 to 230"); type("Height", "180"); type("Weight", "٨٥"); type("Target weight", "78")
         tap("Make my plan")
-        assertNull(vm.data.profile)
-        rule.onNodeWithText("Pick one. The calorie formula differs by sex.").assertExists()
+        assertEquals(85.0, vm.data.profile!!.weightKg, 0.0); assertEquals(Goal.LOSE, vm.plan!!.goal); shot("02-today")
     }
 
     @Test fun foodFlow() {
-        setUpProfile()
-        assertEquals(Goal.LOSE, vm.plan!!.goal); shot("02-plan")
-        tap("Food"); shot("03-today-empty"); tap("Add food")
-        shot("04-add-label")
-        tap("Search"); type("Food name", "banana raw")
+        setUpProfile(); rule.waitForIdle()
+        rule.waitUntil(20000) { rule.onAllNodesWithText("Suggestion").fetchSemanticsNodes().isNotEmpty() }
+        val first = vm.suggestions(vm.today).first(); see(first.idea.name)
+        rule.onAllNodesWithText("Another").onFirst().click()
+        assertNotEquals(first.idea.id, vm.suggestions(vm.today).first().idea.id)
+        tap(vm.suggestions(vm.today).first().idea.name); shot("03-suggestion"); tap("Add to Breakfast")
+        assertEquals(vm.suggestions(vm.today).size, 3); assertTrue(vm.data.on(vm.today).isNotEmpty()); assertTrue(vm.data.history.isNotEmpty()); shot("04-today-eaten")
+
+        touch("Add to Snacks"); shot("05-add-food"); type("Search food", "banana")
         rule.waitUntil(20000) { rule.onAllNodesWithText("Banana, raw").fetchSemanticsNodes().isNotEmpty() }
-        shot("05-search"); tap("Banana, raw"); shot("06-amount"); tap("Add")
-        assertEquals(1, vm.data.entries.size)
-        tap("Type in"); type("Name", "Shake"); type("Protein g", "25"); type("Carbs g", "10"); type("Fat g", "2"); tap("Add")
-        assertEquals(158.0, vm.data.entries.last().nutrients.kcal, 0.01)
-        rule.onNodeWithContentDescription("Back").performClick(); shot("07-today")
-        rule.waitUntil(5000) { File(vm.getApplication<FitApplication>().filesDir, "data.json").let { it.exists() && AppData.fromJson(it.readText()).entries.size == 2 } }
+        shot("06-search"); tap("Banana"); tap("Large"); shot("07-food"); tap("Add")
+        val banana = vm.data.entries.last(); assertEquals("Banana", banana.name); assertEquals(Meal.SNACK, banana.meal); assertEquals(175.0, banana.grams!!, 0.1)
+
+        touch("Add to Snacks"); tap("Type it in"); type("Name, such as Skyr", "Shake"); type("Calories", "60"); type("Protein", "11"); type("Amount", "250"); tap("Save and add")
+        assertEquals(150.0, vm.data.entries.last().nutrients.kcal, 0.01)
+        touch("Food history"); shot("08-history"); see("Shake"); touch("Add Shake"); assertEquals(2, vm.data.history.first { it.food.name == "Shake" }.count)
+        touch("Back"); tap("Shake"); type("Amount", "100"); tap("Save"); assertEquals(1, vm.data.entries.count { it.name == "Shake" && it.grams == 100.0 })
+        rule.waitUntil(5000) { File(vm.getApplication<FitApplication>().filesDir, "data.json").let { it.exists() && AppData.fromJson(it.readText()).entries == vm.data.entries } }
     }
 
-    @Test fun labelAndPhotoReview() {
-        setUpProfile()
-        val label = LabelParser.parseLines(listOf("Per 100g Per 30g serving", "Energy 1604 kJ / 380 kcal 481kJ / 114kcal", "Fat 5.9g 1.8g", "Carbohydrate 67g 20g", "of which sugars 22g 6.6g", "Protein 10g 3.0g", "Salt 0.75g 0.23g"))
-        val added = mutableListOf<Pair<String, Nutrients>>()
-        rule.runOnUiThread { rule.activity.setContentForTest { Page("Label") { LabelReview(vm, label) { n, _, x, _ -> added += n to x } } } }
-        type("Product name", "Oat cereal"); shot("08-label-review"); tap("Add")
-        assertEquals(114.0, added[0].second.kcal, 0.5); assertEquals("Oat cereal", vm.data.myFoods.single().name)
-        val dishes = rule.activity.assets.open("dishes.tsv").bufferedReader().readLines().map { it.split('\t') }.filter { it[0] in listOf("Lasagne", "Moussaka", "Pastitsio") }
-        val guesses = dishes.mapIndexed { i, d -> Guess(Dish(d[0], d[1].ifEmpty { null }, d[2].toDoubleOrNull() ?: 250.0), listOf(0.6f, 0.2f, 0.1f)[i]) }
-        rule.runOnUiThread { rule.activity.setContentForTest { Page("Photo") { DishReview(vm, guesses, { n, _, x, _ -> added += n to x }) {} } } }
-        shot("09-photo-review"); tap("Add"); assertTrue(added[1].second.kcal > 200)
+    private val label = LabelParser.parseLines(listOf("je 100 g pro Portion (30 g)", "Brennwert 1604 kJ / 380 kcal 481kJ / 114kcal", "Fett 5,9g 1,8g", "Kohlenhydrate 67g 20g", "davon Zucker 22g 6.6g", "Eiweiß 10g 3.0g", "Salz 0.75g 0.23g"))
+
+    @Test fun labelAndPhotoResults() {
+        setUpProfile(); rule.waitForIdle()
+        val added = mutableListOf<Triple<Food, Double, Source>>()
+        show { ValuesSheet(vm, label, "", {}) { f, g, s -> added += Triple(f, g, s) } }
+        type("Name, such as Skyr", "Haferflocken"); shot("09-label"); tap("Save and add")
+        assertEquals("Haferflocken", added[0].first.name); assertEquals(114.0, added[0].first.forGrams(added[0].second).kcal, 0.5); assertEquals(Source.LABEL, added[0].third)
+        show { ValuesSheet(vm, LabelParser.parseLines(listOf("je 100 g", "Brennwert 380 kcal", "Fett 5,9 g")), "", {}) { _, _, _ -> } }
+        see("Not found: protein, carbs"); shot("10-label-partial")
+
+        val cat = vm.getApplication<FitApplication>().catalogue
+        val seen = Sighting(listOf("Banana" to 0.93f, "Mango" to 0.03f, "Lemon" to 0.02f).map { (n, p) -> cat.first { it.name == n } to p })
+        val photo = Bitmap.createBitmap(400, 300, Bitmap.Config.ARGB_8888).apply { eraseColor(0xFFFFE135.toInt()) }
+        show { GuessSheet(vm, Screen.Scan(ScanMode.FOOD, Meal.SNACK, vm.today), Outcome.Foods(photo, seen)) {} }
+        see("This looks like"); shot("11-photo"); tap("Mango"); tap("Add"); assertEquals("Mango", vm.data.entries.last().name); assertEquals(Source.PHOTO, vm.data.history[0].source)
     }
 
-    @Test fun trainingAndProgress() {
-        setUpProfile(); tap("Training"); tap("Create a plan"); tap("Full gym"); shot("10-training-form"); tap("Build plan"); shot("11-training")
-        rule.onAllNodesWithText("Start").onFirst().performClick()
+    @Test fun cameraWithoutPermission() {
+        setUpProfile(); rule.waitForIdle(); touch("Scan food or a label"); see("The app needs your camera"); shot("12-camera-permission"); tap("Label"); see("Hold over the nutrition table"); touch("Close"); see("Breakfast")
+    }
+
+    @Test fun ownTrainingPlan() {
+        setUpProfile(); rule.waitForIdle(); tap("Training"); shot("13-training-empty")
+        tap("Make your own plan"); type("Name of the plan", "Summer"); tap("Add an empty day"); type("Name of the day", "Monday"); tap("Add exercise")
+        type("Search, such as pull-up", "pull-up"); shot("14-picker"); tap("Pull-up"); type("Search, such as pull-up", "wall sit"); tap("Wall sit"); tap("Done, 2 chosen")
+        tap("Wall sit"); touch("More: Sets"); shot("15-dose"); tap("Move up"); tap("Done")
+        tap("Add a ready workout"); tap("Leg day at home"); shot("16-own-plan"); tap("Save plan")
+        val p = vm.data.trainingPlan!!; assertEquals("Summer", p.label); assertEquals(listOf("Monday", "Leg day at home"), p.days.map { it.name })
+        assertEquals(listOf("wall_sit" to 4, "pullup" to 3), p.days[0].exercises.map { it.exerciseId to it.sets }); shot("17-training")
+
+        tap("Calisthenics for beginners"); shot("18-program"); tap("Use this plan"); assertEquals("Summer", vm.data.otherPlans.single().name); tap("Summer"); assertEquals("Summer", vm.data.trainingPlan!!.name)
+        tap("All workouts"); shot("19-ideas"); tap("Way to your first pull-up"); tap("Add to my plan"); assertEquals(3, vm.data.trainingPlan!!.days.size)
+    }
+
+    @Test fun workoutAndProgress() {
+        setUpProfile(); rule.waitForIdle(); tap("Training"); tap("Build a plan for my goal"); tap("Full gym"); shot("20-build-plan"); tap("Build plan"); tap("Start workout")
         val first = vm.data.trainingPlan!!.days[0].exercises[0]
-        rule.onAllNodes(hasText("Kg") and hasSetTextAction()).onFirst().performTextReplacement("60")
+        rule.onAllNodes(hasContentDescription("Weight") and hasSetTextAction()).onFirst().performTextReplacement("60")
         rule.mainClock.autoAdvance = false
-        rule.onAllNodesWithText("Done").onFirst().performScrollTo().performClick()
+        rule.onAllNodesWithText("Set 1 done").onFirst().performScrollTo().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick)
         rule.mainClock.advanceTimeBy(500)
         assertEquals(60.0, vm.data.draft!!.exercises.single { it.exerciseId == first.exerciseId }.sets.single().weightKg, 0.0)
-        shot("12-workout"); rule.onNodeWithText("Skip").performClick(); rule.mainClock.advanceTimeBy(500); rule.mainClock.autoAdvance = true
-        tap("Finish workout"); assertEquals(1, vm.data.workouts.size); assertNull(vm.data.draft)
-        rule.runOnUiThread {
-            val t = vm.today
-            vm.update { d -> d.copy(
-                weighIns = (0..9).map { WeighIn(t - 27 + it * 3, 86.0 - it * 0.12 + if (it % 2 == 0) 0.4 else -0.3) },
-                entries = (0..12).filter { it != 4 }.map { FoodEntry(it.toLong(), t - it, Meal.LUNCH, "x", "1", Nutrients(1900.0 + it * 53 % 600), Source.MANUAL) },
-                workouts = d.workouts + (1..4).map { Workout(t - 20 + it * 4, "Full body A", listOf(ExerciseLog("bench", listOf(SetLog(8, 50.0 + it * 2.5)))), 42) }) }
-        }
-        shot("13-progress"); rule.onNodeWithText("Training").let { }; rule.onNodeWithText("Estimated best single lift").performScrollTo(); shot("14-progress-2")
+        shot("21-workout"); rule.onAllNodesWithText("Skip").onLast().performSemanticsAction(androidx.compose.ui.semantics.SemanticsActions.OnClick); rule.mainClock.advanceTimeBy(500); rule.mainClock.autoAdvance = true
+        tap("Finish workout"); assertEquals(1, vm.data.workouts.size); assertNull(vm.data.draft); assertNull(vm.data.draftDay)
+        fillProgress(); shot("22-progress"); rule.onNodeWithText("Records").performScrollTo(); shot("23-progress-2")
         tap("Change my target"); assertNotEquals(0, vm.data.profile!!.kcalAdjustment)
+        tap("My plan"); shot("24-me")
+    }
+
+    private fun fillProgress() { rule.runOnUiThread {
+        val t = vm.today
+        vm.update { d -> d.copy(
+            weighIns = (0..9).map { WeighIn(t - 27 + it * 3, 86.0 - it * 0.12 + if (it % 2 == 0) 0.4 else -0.3) },
+            entries = (0..12).filter { it != 4 }.map { FoodEntry(it.toLong(), t - it, Meal.LUNCH, "Chicken curry", "300 g", Nutrients(1900.0 + it * 53 % 600, 130.0, 180.0, 60.0), Source.MANUAL, "دجاج بالكاري") },
+            workouts = d.workouts + (1..4).map { Workout(t - 20 + it * 4, "Full body A", listOf(ExerciseLog("bench", listOf(SetLog(8, 50.0 + it * 2.5)))), 42) }) }
+    }; rule.waitForIdle() }
+
+    @Test fun arabicTour() {
+        rule.runOnUiThread { vm.update { it.copy(language = "ar") } }; shot("a01-welcome")
+        setUpProfile(); rule.waitForIdle()
+        rule.waitUntil(20000) { rule.onAllNodesWithText("اقتراح").fetchSemanticsNodes().isNotEmpty() }; shot("a02-today")
+        tap(vm.suggestions(vm.today).first().idea.ar); shot("a03-suggestion"); tap("أضف إلى الفطور")
+        touch("أضف إلى الغداء"); type("ابحث عن طعام", "كبسه"); rule.waitUntil(20000) { rule.onAllNodesWithText("كبسة").fetchSemanticsNodes().isNotEmpty() }; tap("كبسة"); shot("a04-food"); tap("أضف")
+        assertEquals("Kabsa", vm.data.entries.last().name); shot("a05-today-eaten")
+        tap("التدريب"); tap("كاليسثنكس للمبتدئين"); shot("a06-program"); tap("استخدم هذه الخطة"); shot("a07-training"); tap("ابدأ التمرين"); shot("a08-workout"); touch("رجوع")
+        fillProgress(); tap("التقدم"); shot("a09-progress"); tap("خطتي"); shot("a10-me")
+        touch("مسح طعام أو ملصق"); shot("a11-camera"); touch("إغلاق")
+        show { ValuesSheet(vm, label, "", {}) { _, _, _ -> } }; shot("a12-label")
+    }
+
+    @Test @Config(qualifiers = "w400dp-h860dp-night-xhdpi") fun darkMode() {
+        setUpProfile(); fillProgress(); rule.waitUntil(20000) { rule.onAllNodesWithText("Suggestion").fetchSemanticsNodes().isNotEmpty() }
+        shot("d01-today"); tap("Training"); shot("d02-training"); tap("Progress"); shot("d03-progress")
     }
 }
-
-private fun MainActivity.setContentForTest(c: @Composable () -> Unit) = setContent { FitTheme { Surface { c() } } }

@@ -1,0 +1,340 @@
+# English | Arabic | USDA food | grams of a medium portion
+# USDA food: words that must all be in the name (shortest name wins), "=" for an exact name,
+# or a recipe such as "rice white cooked*60 + chicken breast*40" (parts by weight).
+## Fruit
+Banana | موز | =Banana, raw | 120
+Apple | تفاح | =Apple, raw | 180
+Orange | برتقال | =Orange, raw | 150
+Mandarin | يوسفي | =Tangerine, raw | 90
+Lemon | ليمون | =Lemon, raw | 60
+Grapefruit | جريب فروت | =Grapefruit, raw | 200
+Grapes | عنب | =Grapes, raw | 120
+Strawberries | فراولة | =Strawberries, raw | 150
+Blueberries | توت أزرق | =Blueberries, raw | 100
+Raspberries | توت العليق | =Raspberries, raw | 100
+Blackberries | توت أسود | =Blackberries, raw | 100
+Cherries | كرز | =Cherries, raw | 120
+Pear | كمثرى | =Pear, raw | 170
+Peach | خوخ | =Peach, raw | 150
+Nectarine | نكتارين | =Nectarine, raw | 140
+Apricot | مشمش | =Apricot, raw | 70
+Plum | برقوق | =Plum, raw | 70
+Mango | مانجو | =Mango, raw | 200
+Pineapple | أناناس | =Pineapple, raw | 165
+Watermelon | بطيخ | =Watermelon, raw | 280
+Melon | شمام | =Cantaloupe, raw | 180
+Kiwi | كيوي | =Kiwi fruit, raw | 75
+Pomegranate | رمان | =Pomegranate, raw | 90
+Figs | تين | =Fig, raw | 80
+Dates | تمر | =Date | 30
+Papaya | بابايا | =Papaya, raw | 150
+Avocado | أفوكادو | =Avocado, raw | 100
+Dried fruit and raisins | زبيب وفواكه مجففة | =Raisins | 40
+Dried apricots | مشمش مجفف | =Apricot, dried | 40
+Fruit salad | سلطة فواكه | fruit salad fresh raw | 180
+Coconut | جوز الهند | =Coconut, fresh | 45
+## Vegetables
+Tomato | طماطم | =Tomatoes, raw | 120
+Cucumber | خيار | =Cucumber, raw | 120
+Carrot | جزر | =Carrots, raw | 80
+Bell pepper | فلفل حلو | peppers sweet green raw | 120
+Lettuce | خس | =Lettuce, raw | 60
+Broccoli | بروكلي | =Broccoli, cooked, as ingredient | 150
+Cauliflower | قرنبيط | =Cauliflower, cooked, as ingredient | 150
+Potatoes, boiled | بطاطس مسلوقة | potato boiled nfs | 200
+Baked potato | بطاطس مشوية | =Potato, baked, NFS | 250
+Sweet potato | بطاطا حلوة | =Sweet potato, NFS | 180
+Corn on the cob | ذرة | =Corn, fresh, cooked, no added fat | 150
+Green beans | فاصوليا خضراء | =Green beans, cooked, as ingredient | 130
+Peas | بازلاء | green peas frozen cooked no added fat | 120
+Spinach, cooked | سبانخ مطبوخة | =Spinach, cooked, as ingredient | 130
+Eggplant, grilled | باذنجان مشوي | =Eggplant, cooked, as ingredient | 150
+Zucchini | كوسا | squash summer green cooked | 150
+Mushrooms | فطر | mushrooms fresh cooked oil | 100
+Onion | بصل | =Onions, raw | 80
+Asparagus | هليون | asparagus cooked | 130
+Olives | زيتون | olives black | 30
+Pickles | مخلل | =Pickles, NFS | 40
+Beetroot | شمندر | =Beets, NS as to form, cooked | 120
+Cabbage | ملفوف | cabbage green cooked | 130
+Red cabbage | ملفوف أحمر | cabbage red cooked | 150
+Sauerkraut | مخلل الملفوف | sauerkraut | 120
+Roasted vegetables | خضار مشوية | vegetables classic mixed cooked | 180
+Radishes | فجل | =Radish | 60
+Pumpkin | يقطين | pumpkin cooked | 150
+Okra stew | بامية | okra cooked | 200
+Edamame | إدامامي | edamame cooked | 100
+## Salads
+Garden salad | سلطة خضراء | =Lettuce, salad with assorted vegetables including tomatoes and/or carrots, no dressing | 150
+Greek salad | سلطة يونانية | =Greek Salad, no dressing | 200
+Caesar salad | سلطة سيزر | =Caesar salad, with romaine, no dressing | 180
+Caprese salad | سلطة كابريزي | =Mozzarella cheese, tomato, and basil, with oil and vinegar dressing | 180
+Potato salad | سلطة بطاطس | =Potato salad, made with mayonnaise | 180
+Pasta salad | سلطة معكرونة | macaroni pasta salad mayonnaise | 180
+Coleslaw | سلطة الملفوف | =Coleslaw | 120
+Tabbouleh | تبولة | =Tabbouleh | 150
+Fattoush | فتوش | =Lettuce, salad with assorted vegetables including tomatoes and/or carrots, no dressing*85 + =Bread, pita*10 + olive oil*5 | 200
+Tuna salad | سلطة تونة | =Tuna salad, made with mayonnaise | 150
+Chicken salad bowl | سلطة دجاج | =Chicken fillet, grilled*35 + =Lettuce, salad with assorted vegetables including tomatoes and/or carrots, no dressing*62 + olive oil*3 | 300
+Bean salad | سلطة فاصوليا | bean salad | 150
+Poke bowl | بوكي | rice white cooked ns fat*45 + salmon raw*25 + cucumber raw*20 + avocado raw*10 | 400
+## Bread and breakfast
+White bread | خبز أبيض | =Bread, white | 60
+Whole wheat bread | خبز القمح الكامل | =Bread, whole wheat | 60
+Rye bread | خبز الجاودار | =Bread, rye | 60
+Baguette | باغيت | bread french vienna | 70
+Bread roll | خبز صغير | =Roll, white, hard | 55
+Pretzel | بريتزل | pretzel soft | 85
+Pita bread | خبز عربي | =Bread, pita | 65
+Flatbread | خبز تنور | =Bread, naan | 90
+Croissant | كرواسون | =Croissant | 60
+Chocolate croissant | كرواسون بالشوكولاتة | =Croissant, chocolate | 70
+Bagel | بيغل | =Bagel | 100
+Toast with butter | توست بالزبدة | =Bread, white, toasted*88 + =Butter, stick*12 | 60
+Toast with jam | توست بالمربى | =Bread, white, toasted*70 + =Jam*30 | 70
+Bread with cheese | خبز بالجبن | =Bread, whole wheat*65 + cheese gouda*35 | 90
+Bread with cold cuts | خبز مع شرائح لحم | =Bread, whole wheat*65 + =Luncheon meat, NFS*35 | 90
+Avocado toast | توست الأفوكادو | =Bread, whole wheat, toasted*50 + =Avocado, raw*50 | 130
+Oatmeal | شوفان مطبوخ | =Oatmeal, NFS | 250
+Muesli with milk | موسلي بالحليب | =Cereal, granola*30 + =Milk, reduced fat (2%)*70 | 220
+Cornflakes with milk | رقائق الذرة بالحليب | cereal corn flakes*20 + =Milk, reduced fat (2%)*80 | 200
+Granola with yogurt | جرانولا بالزبادي | =Yogurt, Greek, NS as to type of milk or flavor*75 + cereal granola*25 | 220
+Pancakes | بان كيك | =Pancakes, NFS | 150
+Waffle | وافل | =Waffle, NFS | 100
+Crêpe | كريب | =Crepe, NFS | 120
+French toast | خبز فرنسي محمص | =French toast, NFS | 130
+## Eggs and dairy
+Boiled egg | بيض مسلوق | =Egg, whole, boiled or poached | 55
+Fried egg | بيض مقلي | =Egg, whole, fried, NS as to fat | 50
+Scrambled eggs | بيض مخفوق | =Egg omelet or scrambled egg, NS as to fat type | 120
+Omelette | عجة بيض | =Egg omelet or scrambled egg, NS as to fat type | 130
+Shakshouka | شكشوكة | =Egg, whole, boiled or poached*40 + tomatoes cooked ingredient*52 + olive oil*3 + peppers sweet green raw*5 | 300
+Yogurt | زبادي | =Yogurt, whole milk, plain | 200
+Greek yogurt | زبادي يوناني | =Yogurt, Greek, whole milk, plain | 200
+Quark | كوارك | =Yogurt, Greek, nonfat milk, plain | 200
+Fruit yogurt | زبادي بالفواكه | =Yogurt, whole milk, fruit | 150
+Labneh | لبنة | =Yogurt, Greek, whole milk, plain*85 + cream sour*15 | 60
+Cottage cheese | جبن قريش | cheese cottage nfs | 150
+Feta cheese | جبنة فيتا | =Cheese, Feta | 40
+Mozzarella | موتزاريلا | =Cheese, Mozzarella, NFS | 60
+Hard cheese | جبن صلب | =Cheese, Gouda or Edam | 40
+Halloumi | حلوم | =Cheese, Feta*50 + =Cheese, Mozzarella, NFS*50 | 80
+Glass of milk | كوب حليب | =Milk, reduced fat (2%) | 250
+Ayran | عيران | =Yogurt, whole milk, plain*55 + water tap*45 | 250
+## Rice, pasta, grains
+White rice | أرز أبيض | =Rice, white, cooked, NS as to fat | 180
+Brown rice | أرز بني | =Rice, brown, cooked, NS as to fat | 180
+Fried rice | أرز مقلي | =Rice, fried, NFS | 250
+Bulgur | برغل | bulgur ns fat | 180
+Couscous | كسكس | =Couscous, plain, cooked | 180
+Couscous with vegetables and meat | كسكس بالخضار واللحم | =Couscous, plain, cooked*50 + =Stew, lamb*50 | 400
+Quinoa | كينوا | quinoa ns fat | 170
+Spaghetti with tomato sauce | سباغيتي بصلصة الطماطم | =Pasta with tomato-based sauce, restaurant | 350
+Spaghetti bolognese | سباغيتي بولونيز | =Pasta with tomato-based sauce and meat, restaurant | 350
+Spaghetti carbonara | سباغيتي كاربونارا | =Pasta with cream sauce and meat, restaurant | 320
+Pasta with cream sauce | معكرونة بالكريمة | =Pasta with cream sauce, restaurant | 320
+Pasta with pesto | معكرونة بالبيستو | =Pasta, cooked*85 + pesto sauce*15 | 300
+Lasagna | لازانيا | =Lasagna with meat | 300
+Macaroni and cheese | معكرونة بالجبن | =Macaroni or noodles with cheese | 250
+Ravioli | رافيولي | ravioli cheese tomato sauce | 250
+Gnocchi | نيوكي | gnocchi potato | 220
+Risotto | ريزوتو | =Rice, white, cooked, NS as to fat*82 + cheese parmesan hard*8 + =Butter, stick*4 + mushrooms cooked*6 | 300
+Ramen | رامن | =Soup, ramen noodles, water added*75 + pork roast*12 + egg whole boiled*13 | 500
+Pho | حساء فو | =Soup, pho, with meat | 500
+Fried noodles | نودلز مقلية | =Lo mein, NFS | 300
+Pad Thai | باد تاي | =Pad Thai, NFS | 300
+Käsespätzle | شبيتزله بالجبن | =Noodles, cooked*70 + =Cheese, Gouda or Edam*22 + =Butter, stick*3 + onions cooked ingredient*5 | 300
+## Meat, fish, plant protein
+Grilled chicken breast | صدر دجاج مشوي | =Chicken fillet, grilled | 150
+Roast chicken | دجاج محمر | chicken leg drumstick thigh rotisserie skin eaten | 200
+Chicken wings | أجنحة دجاج | =Chicken wing, fried, coated, from restaurant | 150
+Fried chicken | دجاج مقلي | chicken drumstick fried coated skin eaten fast | 180
+Chicken nuggets | ناجتس دجاج | =Chicken nuggets, NFS | 120
+Schnitzel | شنيتزل | =Chicken breast, fried, coated, prepared skinless, coating eaten, from raw | 180
+Steak | ستيك لحم | =Beef, steak, NFS | 200
+Minced beef | لحم بقري مفروم | =Beef, ground | 120
+Meatballs | كرات لحم | =Meatballs, NS as to type of meat, with sauce | 180
+Meat patty | فريكاديل | meat loaf made beef | 120
+Beef stew | يخنة لحم | =Stew, beef | 300
+Goulash | غولاش | =Stew, beef | 300
+Roast beef | لحم بقر مشوي | =Beef, roast | 150
+Lamb chops | ريش غنم | =Lamb, chop | 150
+Pork roast | لحم خنزير مشوي | =Pork, roast | 150
+Bacon | لحم مقدد | =Bacon, NS as to type of meat, cooked | 25
+Ham | لحم خنزير مدخن | =Ham | 50
+Sausage | نقانق | =Bratwurst | 120
+Salami | سلامي | =Salami, NFS | 40
+Grilled salmon | سلمون مشوي | =Fish, salmon, grilled | 150
+Smoked salmon | سلمون مدخن | =Fish, salmon, smoked | 60
+Grilled fish | سمك مشوي | =Fish, NS as to type, baked or broiled | 180
+Fried fish | سمك مقلي | =Fish, NS as to type, fried | 170
+Fish fingers | أصابع سمك | fish stick | 120
+Tuna, canned | تونة معلبة | fish tuna canned | 100
+Shrimp | روبيان | shrimp steamed | 120
+Fried squid rings | حلقات كاليماري | =Calamari, fried | 130
+Mussels | بلح البحر | =Mussels | 150
+Oysters | محار | =Oysters, raw | 90
+Scallops | إسكالوب بحري | =Scallops, grilled | 120
+Tofu | توفو | =Soybean curd | 150
+Lentils | عدس | =Lentils, NFS | 180
+Chickpeas | حمص حب | =Chickpeas, NFS | 160
+Kidney beans | فاصوليا حمراء | =Kidney beans, NFS | 160
+Baked beans | فاصوليا بالصلصة | =Baked beans | 200
+Nuts | مكسرات | =Mixed nuts, NFS | 30
+Almonds | لوز | =Almonds, NFS | 30
+Walnuts | جوز | =Walnuts, excluding honey roasted | 30
+Peanuts | فول سوداني | =Peanuts, NFS | 30
+Pistachios | فستق | pistachio nuts nfs | 30
+Cashews | كاجو | =Cashews, NFS | 30
+## Middle Eastern and North African
+Hummus | حمص بالطحينة | =Hummus, plain | 100
+Baba ghanoush | بابا غنوج | =Eggplant dip | 100
+Falafel | فلافل | =Falafel | 120
+Falafel wrap | ساندويتش فلافل | =Falafel sandwich | 280
+Chicken shawarma | شاورما دجاج | =Chicken fillet, grilled*45 + =Bread, pita*30 + tomatoes raw*17 + mayonnaise regular*8 | 300
+Döner kebab | دونر كباب | =Gyro sandwich | 380
+Kebab skewers | كباب مشوي | lamb ground | 180
+Shish tawook | شيش طاووق | =Chicken fillet, grilled | 180
+Kibbeh | كبة | =Lamb, ground*50 + bulgur ns fat*40 + pine nuts*4 + olive oil*6 | 150
+Kabsa | كبسة | =Rice, white, cooked, made with oil*62 + chicken leg drumstick thigh rotisserie skin eaten*38 | 450
+Mandi | مندي | =Rice, white, cooked, made with oil*62 + =Lamb, NS as to cut*38 | 450
+Biryani | برياني | =Biryani with meat | 400
+Mansaf | منسف | =Rice, white, cooked, made with oil*50 + =Lamb, NS as to cut*28 + =Yogurt, whole milk, plain*20 + almonds nfs*2 | 450
+Maqluba | مقلوبة | =Rice, white, cooked, made with oil*50 + chicken leg drumstick thigh rotisserie skin eaten*27 + =Fried eggplant*23 | 420
+Koshari | كشري | =Rice, white, cooked, made with oil*32 + =Pasta, cooked*25 + =Lentils, NFS*18 + spaghetti sauce*20 + fried onion rings*5 | 400
+Ful medames | فول مدمس | =Fava beans, cooked*92 + olive oil*5 + =Lemon, raw*3 | 250
+Molokhia | ملوخية | =Spinach, cooked, as ingredient*70 + =Soup, chicken*25 + olive oil*5 | 250
+Stuffed grape leaves | ورق عنب | =Grape leaves stuffed with rice | 150
+Stuffed vegetables | محشي | =Stuffed pepper, with rice and meat | 280
+Moussaka | مسقعة | =Fried eggplant*45 + =Beef, ground*20 + spaghetti sauce*30 + cheese mozzarella nfs*5 | 300
+Tajine | طاجين | =Stew, lamb | 350
+Harira soup | حريرة | =Soup, lentil*80 + =Chickpeas, NFS*15 + =Lamb, NS as to cut*5 | 300
+Lentil soup | شوربة عدس | =Soup, lentil | 300
+Freekeh with chicken | فريكة بالدجاج | bulgur ns fat*65 + chicken leg drumstick thigh rotisserie skin eaten*35 | 380
+Manakish with zaatar | مناقيش زعتر | =Bread, pita*82 + olive oil*13 + sesame seeds*5 | 150
+Cheese manakish | مناقيش جبنة | =Pizza, cheese, from restaurant or fast food, medium crust | 180
+Lahmacun | لحم بعجين | =Bread, pita*55 + =Lamb, ground*28 + tomatoes raw*17 | 160
+Börek | بورك | =Spanakopita | 150
+Sambousek | سمبوسك | =Samosa | 100
+Baklava | بقلاوة | =Baklava | 60
+Kunafa | كنافة | =Baklava*55 + =Cheese, Mozzarella, NFS*30 + syrup*15 | 130
+Basbousa | بسبوسة | =Baklava*30 + =Cake or cupcake, white, no icing*50 + syrup*20 | 80
+Maamoul | معمول | cookie shortbread*65 + =Date*35 | 40
+Halva | حلاوة طحينية | =Candies, halavah, plain | 30
+Rice pudding | أرز بالحليب | =Pudding, rice | 180
+Date balls | كرات التمر | =Date*65 + almonds nfs*35 | 40
+## German and European
+Currywurst | كاري فورست | =Bratwurst*70 + ketchup*30 | 220
+Currywurst with fries | كاري فورست مع بطاطس | =Bratwurst*42 + ketchup*16 + =Potato, french fries, NFS*42 | 380
+Bratwurst in a roll | نقانق في خبز | =Bratwurst*65 + =Roll, white, hard*35 | 180
+Potato pancakes | فطائر البطاطس | potato pancake | 180
+Potato soup | شوربة بطاطس | soup potato | 300
+Potato dumplings | كرات البطاطس | gnocchi potato | 200
+Cabbage rolls | ملفوف محشي | =Stuffed cabbage rolls with beef and rice | 250
+Flammkuchen | فلام كوخن | =Pizza, cheese, from restaurant or fast food, thin crust | 250
+Quiche | كيش | =Quiche with meat, poultry or fish | 180
+Leberkäse | ليبركيزه | =Bologna | 130
+Mashed potatoes | بطاطس مهروسة | =Potato, mashed, NFS | 200
+Fried potatoes | بطاطس مقلية بالمقلاة | =Potato, home fries, NFS | 200
+Potato gratin | غراتان البطاطس | =Potato, scalloped, NFS | 220
+Paella | باييلا | =Paella, NFS | 350
+Pierogi | بيروجي | =Pierogi | 220
+Apple strudel | شترودل التفاح | =Strudel, apple | 150
+## Fast food and sandwiches
+Hamburger | همبرغر | =Hamburger, NFS | 180
+Cheeseburger | تشيز برغر | =Cheeseburger, NFS | 200
+Chicken burger | برغر دجاج | =Chicken fillet sandwich, NFS | 200
+Veggie burger | برغر نباتي | =Veggie burger, on bun | 190
+French fries | بطاطس مقلية | =Potato, french fries, NFS | 130
+Pizza margherita | بيتزا مارغريتا | =Pizza, cheese, from restaurant or fast food, medium crust | 300
+Pepperoni or salami pizza | بيتزا سلامي | =Pizza with pepperoni, from restaurant or fast food, medium crust | 300
+Vegetable pizza | بيتزا خضار | =Pizza, cheese, with vegetables, from restaurant or fast food, medium crust | 320
+Hot dog | هوت دوغ | =Hot dog sandwich, NFS, on white bun | 130
+Sandwich | ساندويتش | =Sandwich, NFS | 180
+Grilled cheese sandwich | ساندويتش جبن مشوي | =Grilled cheese sandwich, NFS | 130
+Chicken wrap | راب دجاج | =Chicken fillet wrap sandwich, grilled, from fast food | 250
+Tuna sandwich | ساندويتش تونة | =Tuna salad sandwich wrap | 200
+Burrito | بوريتو | =Burrito, NFS | 300
+Tacos | تاكو | =Taco, NFS | 200
+Quesadilla | كاساديا | =Quesadilla, cheese only | 180
+Nachos | ناتشوز | =Nachos, NFS | 200
+Onion rings | حلقات بصل | =Fried onion rings | 100
+Mozzarella sticks | أصابع موتزاريلا | =Mozzarella sticks, breaded, baked, or fried | 100
+## Asian
+Sushi rolls | سوشي رول | =Sushi, NFS | 220
+Salmon nigiri | نيغيري سلمون | =Sushi, NFS | 160
+Chicken curry | كاري الدجاج | =Chicken curry | 300
+Chicken curry with rice | كاري الدجاج مع الأرز | =Chicken curry with rice | 400
+Butter chicken | دجاج بالزبدة | =Chicken curry*92 + =Butter, stick*3 + cream heavy*5 | 300
+Tikka masala | تكا ماسالا | =Chicken curry*94 + cream heavy*6 | 300
+Dal | دال العدس | =Lentil curry | 280
+Palak paneer | بالاك بانير | =Palak Paneer | 250
+Vegetable curry | كاري الخضار | =Vegetable curry | 300
+Samosa | سمبوسة | =Samosa | 100
+Naan bread | خبز نان | =Bread, naan | 90
+Spring rolls | سبرينغ رول | =Egg roll, meatless | 130
+Fresh rice paper rolls | لفائف ورق الأرز | rice noodles cooked*35 + shrimp steamed*20 + lettuce raw*30 + carrots raw*15 | 180
+Dumplings | دامبلنغ | =Wonton, dumpling or pot sticker, steamed | 180
+Kung pao chicken | دجاج كونغ باو | =Kung pao chicken | 300
+Sweet and sour chicken | دجاج حلو وحامض | =Sweet and sour chicken or turkey | 300
+Stir-fried vegetables | خضار مقلية سريعا | chow mein chop suey meatless no noodles | 250
+Beef with broccoli | لحم بالبروكلي | beef broccoli | 300
+Bibimbap | بيبيمباب | =Bibimbap, Korean | 400
+Kimchi | كيمتشي | =Kimchi | 60
+Miso soup | حساء ميسو | =Soup, miso or tofu | 250
+## Soups
+Tomato soup | شوربة طماطم | =Soup, tomato | 300
+Vegetable soup | شوربة خضار | =Soup, vegetable | 300
+Chicken soup | شوربة دجاج | =Soup, chicken noodle | 300
+Pumpkin soup | شوربة يقطين | pumpkin cooked*82 + cream heavy*8 + potato boiled nfs*10 | 300
+Mushroom soup | شوربة فطر | soup cream mushroom | 300
+Onion soup | شوربة بصل | =Soup, French onion | 300
+Pea soup | شوربة بازلاء | =Soup, split pea | 300
+Chili con carne | تشيلي بالحم | =Chili, NFS | 300
+## Sweets and snacks
+Chocolate cake | كعكة شوكولاتة | =Cake or cupcake, chocolate with chocolate icing, bakery | 110
+Cream cake with fruit | كعكة بالكريمة والفواكه | =Cake, strawberry shortcake | 130
+Red velvet cake | كعكة ريد فلفت | =Cake or cupcake, red velvet | 110
+Cheesecake | تشيز كيك | =Cheesecake, plain | 130
+Carrot cake | كعكة الجزر | =Cake or cupcake, carrot | 110
+Apple pie | فطيرة تفاح | =Pie, apple | 130
+Fruit tart | تارت فواكه | =Tart, all types | 120
+Sponge cake | كيك إسفنجي | cake pound | 80
+Cupcake | كب كيك | =Cake or cupcake, NFS | 70
+Muffin | مافن | =Muffin, NFS | 100
+Brownie | براوني | =Cookie, brownie, NS as to icing | 60
+Donut | دونات | =Doughnut, NFS | 65
+Cinnamon roll | لفائف القرفة | =Roll, sweet, cinnamon bun, frosted | 90
+Tiramisu | تيراميسو | =Tiramisu | 130
+Ice cream | آيس كريم | =Ice cream, NFS | 120
+Pudding | بودينغ | =Pudding, chocolate, NFS | 150
+Crème caramel | كريم كراميل | =Flan | 130
+Macarons | ماكارون | =Cookie, macaroon | 40
+Cookies | بسكويت الشوكولاتة | =Cookie, chocolate chip | 40
+Biscuits | بسكويت | =Cookie, NFS | 40
+Chocolate bar | لوح شوكولاتة | =Chocolate candy | 40
+Dark chocolate | شوكولاتة داكنة | chocolate dark | 30
+Gummy candy | حلوى جيلاتينية | candy gummy | 40
+Potato chips | رقائق البطاطس | =Potato chips, NFS | 40
+Popcorn | فشار | =Popcorn, NFS | 30
+Crackers | مقرمشات | =Crackers, NFS | 30
+Rice cakes | كعك الأرز | =Rice cake | 20
+Protein bar | لوح بروتين | =Nutrition bar (Snickers Marathon Protein Bar) | 55
+Cereal bar | لوح حبوب | =Cereal or Granola bar, NFS | 35
+Peanut butter | زبدة الفول السوداني | =Peanut butter | 20
+Olive oil | زيت زيتون | olive oil | 10
+Butter | زبدة | =Butter, NFS | 10
+Honey | عسل | =Honey | 20
+## Drinks
+Black coffee | قهوة سوداء | =Coffee, brewed | 200
+Coffee with milk | قهوة بالحليب | =Coffee, Latte | 250
+Cappuccino | كابتشينو | =Coffee, Cappuccino | 200
+Tea | شاي | =Tea, hot, leaf, black | 250
+Orange juice | عصير برتقال | orange juice 100% nfs | 250
+Cola | كولا | =Soft drink, cola | 330
+Smoothie | سموذي | =Fruit smoothie, NFS | 300
+Protein shake | مخفوق البروتين | nutritional powder whey*10 + =Milk, reduced fat (2%)*90 | 330
+Hot chocolate | شوكولاتة ساخنة | =Hot chocolate / cocoa, NFS | 250
+Beer | بيرة | =Beer | 500
+Wine | نبيذ | =Wine, red | 150
+Water | ماء | =Water, tap | 250

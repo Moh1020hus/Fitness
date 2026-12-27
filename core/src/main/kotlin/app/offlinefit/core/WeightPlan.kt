@@ -9,16 +9,23 @@ import kotlin.math.roundToInt
 @Serializable enum class Sex { MALE, FEMALE }
 
 @Serializable
-enum class Activity(val factor: Double, val label: String, val detail: String) {
-    SEDENTARY(1.2, "Mostly sitting", "Desk work, little exercise"),
-    LIGHT(1.375, "Lightly active", "Light exercise 1 to 3 days a week"),
-    MODERATE(1.55, "Moderately active", "Exercise 3 to 5 days a week"),
-    ACTIVE(1.725, "Very active", "Hard exercise 6 to 7 days a week"),
-    ATHLETE(1.9, "Extremely active", "Physical job plus hard training"),
+enum class Activity(val factor: Double, private val en: String, private val ar: String, private val enDetail: String, private val arDetail: String) {
+    SEDENTARY(1.2, "Mostly sitting", "جلوس معظم الوقت", "Desk work, little exercise", "عمل مكتبي وحركة قليلة"),
+    LIGHT(1.375, "Lightly active", "نشاط خفيف", "Light exercise 1 to 3 days a week", "تمارين خفيفة من يوم إلى 3 أيام في الأسبوع"),
+    MODERATE(1.55, "Moderately active", "نشاط متوسط", "Exercise 3 to 5 days a week", "تمارين من 3 إلى 5 أيام في الأسبوع"),
+    ACTIVE(1.725, "Very active", "نشاط عالٍ", "Hard exercise 6 to 7 days a week", "تمارين قوية من 6 إلى 7 أيام في الأسبوع"),
+    ATHLETE(1.9, "Extremely active", "نشاط شديد جدًا", "Physical job plus hard training", "عمل بدني مع تدريب قوي");
+
+    val label get() = t(en, ar)
+    val detail get() = t(enDetail, arDetail)
 }
 
 @Serializable
-enum class Goal(val label: String) { LOSE("Lose weight"), MAINTAIN("Maintain weight"), GAIN("Gain weight") }
+enum class Goal(private val en: String, private val ar: String) {
+    LOSE("Lose weight", "إنقاص الوزن"), MAINTAIN("Maintain weight", "الحفاظ على الوزن"), GAIN("Gain weight", "زيادة الوزن");
+
+    val label get() = t(en, ar)
+}
 
 @Serializable
 data class Profile(
@@ -69,10 +76,10 @@ object Planner {
         var goal = p.goal
         if (age < 18 && goal != Goal.MAINTAIN) {
             goal = Goal.MAINTAIN
-            notes += "Under 18, weight change should be guided by a doctor, so this shows maintenance."
+            notes += t("Under 18, weight change should be guided by a doctor, so this shows maintenance.", "تحت سن 18 يجب أن يكون تغيير الوزن بإشراف طبيب، لذلك تُعرض سعرات الحفاظ على الوزن.")
         } else if (goal == Goal.LOSE && bmi < 18.5) {
             goal = Goal.MAINTAIN
-            notes += "Your weight is already below the healthy range for your height, so this shows maintenance."
+            notes += t("Your weight is already below the healthy range for your height, so this shows maintenance.", "وزنك أقل من النطاق الصحي لطولك، لذلك تُعرض سعرات الحفاظ على الوزن.")
         }
 
         val wanted = when (goal) {
@@ -87,7 +94,7 @@ object Planner {
             val lowest = max(maintenance * 0.75, floor)
             if (target < lowest) {
                 target = min(lowest, maintenance)
-                notes += "The pace you picked needs too few calories to be safe, so it was slowed down."
+                notes += t("The pace you picked needs too few calories to be safe, so it was slowed down.", "السرعة التي اخترتها تحتاج إلى سعرات قليلة جدًا وغير آمنة، لذلك تم إبطاؤها.")
             }
         }
         val change = (target - maintenance) * 7 / KCAL_PER_KG
@@ -102,7 +109,7 @@ object Planner {
         p.targetWeightKg?.let { wantedWeight ->
             val healthyMin = 18.5 * (p.heightCm / 100).let { it * it }
             val t = if (goal == Goal.LOSE && wantedWeight < healthyMin) {
-                notes += "Your target is below the healthy range. The timeline stops at %.1f kg.".format(java.util.Locale.US, healthyMin)
+                notes += t("Your target is below the healthy range. The timeline stops at %.1f kg.", "هدفك أقل من النطاق الصحي. يتوقف الجدول عند %.1f كغ.").format(java.util.Locale.US, healthyMin)
                 healthyMin
             } else wantedWeight
             val diff = t - p.weightKg

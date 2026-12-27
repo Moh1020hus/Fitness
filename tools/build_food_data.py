@@ -1,13 +1,16 @@
 #!/usr/bin/env python3
-"""Builds app/src/main/assets/foods.tsv and dishes.tsv.
+"""Builds the food lists that ship in the app (app/src/main/assets).
 
-Inputs (public downloads, not kept in the repository):
-  usda/fndds  FoodData_Central_survey_food_csv_2024-10-31   (USDA, public domain)
-  usda/sr     FoodData_Central_sr_legacy_food_csv_2018-04   (USDA, public domain)
-  aiy/en.txt  probability-labels-en.txt inside Google's AIY food_V1 model file
+  foods.tsv      USDA foods: id, name, 8 nutrients per 100 g, household portions
+  catalogue.tsv  common foods with Arabic names: id, English, Arabic, 8 nutrients per 100 g, grams of a medium portion
+                 The line number is also the row in food_vectors.bin (see build_food_model.py).
+
+Inputs (public domain downloads from fdc.nal.usda.gov, not kept here):
+  usda/fndds  FoodData_Central_survey_food_csv_2024-10-31
+  usda/sr     FoodData_Central_sr_legacy_food_csv_2018-04
 Usage: build_food_data.py <folder with the inputs> <assets folder>
 """
-import csv, glob, os, re, sys, collections
+import collections, csv, glob, os, re, sys
 src, out = sys.argv[1], sys.argv[2]
 here = os.path.dirname(os.path.abspath(__file__))
 
@@ -32,55 +35,53 @@ def load(which):
         c = cols.get(r['nutrient_id'])
         if c is not None and r['amount']: vals[r['fdc_id']][c] = float(r['amount'])
     units = {r['id']: r['name'] for r in read(which, 'measure_unit')}
-    por, typical = collections.defaultdict(list), {}
+    por = collections.defaultdict(list)
     for r in sorted(read(which, 'food_portion'), key=lambda r: int(r['seq_num'] or 0)):
-        g = float(r['gram_weight'] or 0)
-        d = r['portion_description'].strip()
-        if which == 'fndds' and d.lower().startswith('quantity not specified'): typical[r['fdc_id']] = g; continue
+        g, d = float(r['gram_weight'] or 0), r['portion_description'].strip()
+        if d.lower().startswith(('quantity not specified', 'guideline')): continue
         if which == 'sr':
             u = units.get(r['measure_unit_id'], '')
-            d = ' '.join(x for x in [r['amount'].rstrip('0').rstrip('.') if '.' in r['amount'] else r['amount'], '' if u == 'undetermined' else u, r['modifier']] if x)
+            a = r['amount'].rstrip('0').rstrip('.') if '.' in r['amount'] else r['amount']
+            d = ' '.join(x for x in [a, '' if u == 'undetermined' else u, r['modifier']] if x)
         if g > 0 and d and len(d) < 40: por[r['fdc_id']].append((re.sub(r'[|=\t]', ' ', d), g))
     foods = []
     for r in read(which, 'food'):
         v = vals.get(r['fdc_id'])
         if not v or v[0] is None: continue
         if which == 'sr' and r['food_category_id'] == '3': continue  # baby food
-        foods.append((r['fdc_id'], ' '.join(r['description'].split()), v, por[r['fdc_id']][:5], typical.get(r['fdc_id'])))
+        foods.append((r['fdc_id'], ' '.join(r['description'].split()), v, por[r['fdc_id']][:5]))
     return foods
 
 fndds, sr = load('fndds'), load('sr')
 fmt = lambda x: '' if x is None else f'{x:.1f}'.rstrip('0').rstrip('.')
 with open(f'{out}/foods.tsv', 'w', encoding='utf-8') as f:
-    for i, n, v, p, _ in fndds + sr:
+    for i, n, v, p in fndds + sr:
         f.write('\t'.join([i, n, *map(fmt, v), '|'.join(f'{d}={fmt(g)}' for d, g in p)]) + '\n')
 
-words = lambda s: re.findall(r"[a-z0-9]+", s.lower())
-stem = lambda w: w[:-1] if w.endswith('s') and len(w) > 3 else w
-index = [(f, [stem(w) for w in words(f[1])]) for f in fndds]
+exact = {f[1]: f for f in sr + fndds}
+words = lambda s: [w[:-1] if w.endswith('s') and len(w) > 3 else w for w in re.findall(r'[a-z0-9%]+', s.lower())]
+index = [(f, words(f[1])) for f in fndds]
 def find(q):
-    if q.startswith('='): return next((f for f in fndds if f[1] == q[1:]), None)
-    qs = [stem(w) for w in words(q)]
-    hits = [(len(ws) + (3 if 'baby' in ws else 0) + (0 if ws[0] == qs[0] else 1), k, f) for k, (f, ws) in enumerate(index) if all(w in ws for w in qs)]
-    return min(hits)[2] if hits else None
+    if q.startswith('='): return exact[q[1:]]
+    qs = words(q)
+    hits = [(len(ws) + (3 if 'baby' in ws else 0) + (ws[0] != qs[0]), k, f) for k, (f, ws) in enumerate(index) if all(w in ws for w in qs)]
+    if not hits: raise SystemExit(f'No USDA food matches: {q}')
+    return min(hits)[2]
 
-# Photos the model calls just "Pepperoni" are nearly always pizza.
-RENAME = {'Pepperoni': 'Pepperoni pizza', 'Patty': 'Hamburger patty', '"Peanut butter': 'Peanut butter sandwich', '"Bacon': 'Bacon'}
-mapping, bad = {}, []
-for line in open(f'{here}/dish_map.txt', encoding='utf-8'):
-    if line.startswith('#') or '>' not in line: continue
-    names, q = line.strip().rsplit(' > ', 1)
-    q, _, grams = q.partition(' @')
-    f = find(q)
-    if not f: bad.append(q); continue
-    if '-v' in sys.argv: print(f'{q:38} -> {f[1]} | {fmt(f[2][0])} kcal | {f[4]} g')
-    for n in names.split('|'): mapping[n] = (f[0], float(grams) if grams else f[4] or (f[3][0][1] if f[3] else 200))
-labels = open(f'{src}/aiy/en.txt', encoding='utf-8').read().split('\n')
-used = 0
-with open(f'{out}/dishes.tsv', 'w', encoding='utf-8') as f:
-    for n in labels:
-        m = mapping.get(n); used += bool(m)
-        f.write('\t'.join([RENAME.get(n, n) if not n.startswith(('/m/', '/g/', '__')) else '', m[0] if m else '', fmt(m[1]) if m else '']) + '\n')
-print(len(fndds), 'FNDDS +', len(sr), 'SR foods;', used, 'of', len(labels), 'dish labels mapped')
-print('No food found for:', bad)
-print('Not a model label:', [n for n in mapping if n not in labels])
+rows = []
+for line in open(f'{here}/catalogue.txt', encoding='utf-8'):
+    if line.startswith('#') or '|' not in line: continue
+    en, ar, recipe, grams = [x.strip() for x in line.split('|')]
+    parts = []
+    for part in recipe.split(' + '):
+        m = re.fullmatch(r'(.*?)(?:\*(\d+))?', part.strip())
+        parts.append((find(m[1]), float(m[2] or 100)))
+    total = sum(w for _, w in parts)
+    v = [sum((f[2][c] or 0) * w for f, w in parts) / total for c in range(8)]
+    slug = 'c-' + re.sub('[^a-z0-9]+', '-', en.lower().replace('ö', 'o').replace('ä', 'a').replace('ê', 'e').replace('è', 'e')).strip('-')
+    rows.append((slug, en, ar, *map(fmt, v), grams))
+    if '-v' in sys.argv: print(f'{en:28} {v[0]:5.0f} kcal {v[1]:5.1f} P {v[2]:5.1f} C {v[3]:5.1f} F  {grams} g  ({parts[0][0][1][:60]})')
+assert len({r[0] for r in rows}) == len(rows), 'duplicate names'
+with open(f'{out}/catalogue.tsv', 'w', encoding='utf-8') as f:
+    f.writelines('\t'.join(r) + '\n' for r in rows)
+print(len(fndds), 'FNDDS +', len(sr), 'SR foods,', len(rows), 'catalogue foods')

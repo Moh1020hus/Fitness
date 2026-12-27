@@ -1,0 +1,323 @@
+c-banana	Banana	موز	97	0.7	22.7	0.3	1.7	15.8	0.1	0	120
+c-apple	Apple	تفاح	61	0.2	14.8	0.1	2.1	12.1	0	0	180
+c-orange	Orange	برتقال	50	0.9	11.8	0.1	2.2	9	0	4	150
+c-mandarin	Mandarin	يوسفي	53	0.8	13.3	0.3	1.8	10.6	0	2	90
+c-lemon	Lemon	ليمون	29	1.1	9.3	0.3	2.8	2.5	0	2	60
+c-grapefruit	Grapefruit	جريب فروت	42	0.8	10.7	0.1	1.6	6.9	0	0	200
+c-grapes	Grapes	عنب	83	0.9	19.4	0.2	0.9	16.7	0.1	5	120
+c-strawberries	Strawberries	فراولة	36	0.6	8	0.2	1.8	4.9	0	0	150
+c-blueberries	Blueberries	توت أزرق	64	0.7	14.6	0.3	2.4	9.4	0	0	100
+c-raspberries	Raspberries	توت العليق	57	1	12.9	0.2	6.5	2.7	0	0	100
+c-blackberries	Blackberries	توت أسود	43	1.4	9.6	0.5	5.3	4.9	0	1	100
+c-cherries	Cherries	كرز	71	1	16.2	0.2	2.1	13.9	0	0	120
+c-pear	Pear	كمثرى	59	0.4	15.2	0.1	3.1	9.7	0	3	170
+c-peach	Peach	خوخ	46	0.9	10.1	0.3	1.5	8.4	0	13	150
+c-nectarine	Nectarine	نكتارين	43	1.1	9.2	0.3	1.5	7.9	0	13	140
+c-apricot	Apricot	مشمش	48	1.4	11.1	0.4	2	9.2	0	1	70
+c-plum	Plum	برقوق	46	0.7	11.4	0.3	1.4	9.9	0	0	70
+c-mango	Mango	مانجو	60	0.8	15	0.4	1.6	13.7	0.1	1	200
+c-pineapple	Pineapple	أناناس	60	0.5	14.1	0.2	0.9	11.4	0	0	165
+c-watermelon	Watermelon	بطيخ	30	0.6	7.5	0.1	0.4	6.2	0	1	280
+c-melon	Melon	شمام	38	0.8	8.2	0.2	0.8	7.9	0.1	30	180
+c-kiwi	Kiwi	كيوي	64	1.1	14	0.4	3	9	0	5	75
+c-pomegranate	Pomegranate	رمان	83	1.7	18.7	1.2	4	13.7	0.1	3	90
+c-figs	Figs	تين	74	0.8	19.2	0.3	2.9	16.3	0.1	1	80
+c-dates	Dates	تمر	282	2.5	75	0.4	8	63.4	0	2	30
+c-papaya	Papaya	بابايا	43	0.5	10.8	0.3	1.7	7.8	0.1	8	150
+c-avocado	Avocado	أفوكادو	160	2	8.5	14.7	6.7	0.7	2.1	7	100
+c-dried-fruit-and-raisins	Dried fruit and raisins	زبيب وفواكه مجففة	299	3.3	79.3	0.2	4.5	65.2	0.1	26	40
+c-dried-apricots	Dried apricots	مشمش مجفف	241	3.4	62.6	0.5	7.3	53.4	0	10	40
+c-fruit-salad	Fruit salad	سلطة فواكه	59	0.6	13.9	0.2	1.5	10.4	0	4	180
+c-coconut	Coconut	جوز الهند	354	3.3	15.2	33.5	9	6.2	29.7	20	45
+c-tomato	Tomato	طماطم	20	0.8	4	0.3	1.2	2.6	0	4	120
+c-cucumber	Cucumber	خيار	16	0.6	3	0.2	0.5	1.7	0	2	120
+c-carrot	Carrot	جزر	44	0.9	9.7	0.2	2.9	4.8	0	75	80
+c-bell-pepper	Bell pepper	فلفل حلو	23	0.7	4.8	0.1	0.9	2.4	0.1	0	120
+c-lettuce	Lettuce	خس	20	0.9	3.7	0.1	1.3	1.1	0	23	60
+c-broccoli	Broccoli	بروكلي	41	2.7	6.5	0.3	2.5	1.5	0	38	150
+c-cauliflower	Cauliflower	قرنبيط	26	2	5.2	0.3	2.1	2	0.1	31	150
+c-potatoes-boiled	Potatoes, boiled	بطاطس مسلوقة	126	1.9	20.4	4.2	1.4	1.6	1.1	166	200
+c-baked-potato	Baked potato	بطاطس مشوية	93	1.9	21.4	0.1	1.5	1.7	0	181	250
+c-sweet-potato	Sweet potato	بطاطا حلوة	115	1.6	17.1	4.5	3	6	1.1	161	180
+c-corn-on-the-cob	Corn on the cob	ذرة	86	3.3	18.6	1.4	2	6.2	0.3	131	150
+c-green-beans	Green beans	فاصوليا خضراء	42	2	7.7	0.3	3.1	2.4	0.1	0	130
+c-peas	Peas	بازلاء	78	5.1	14.2	0.3	4.5	4.4	0	188	120
+c-spinach-cooked	Spinach, cooked	سبانخ مطبوخة	33	3.4	3.1	0.7	1.9	0.5	0.1	126	130
+c-eggplant-grilled	Eggplant, grilled	باذنجان مشوي	27	1.1	6.3	0.2	3.2	3.8	0	2	150
+c-zucchini	Zucchini	كوسا	51	1.3	4	3.8	1.1	3.1	0.6	138	150
+c-mushrooms	Mushrooms	فطر	70	3.5	5	4	2.1	2.4	0.5	148	100
+c-onion	Onion	بصل	38	0.9	8.5	0.1	1.7	5.8	0	1	80
+c-asparagus	Asparagus	هليون	49	2.3	4	3.2	2.2	2	0.5	123	130
+c-olives	Olives	زيتون	116	0.8	6	10.9	1.6	0	2.3	735	30
+c-pickles	Pickles	مخلل	14	0.5	2	0.4	1	1.3	0.1	808	40
+c-beetroot	Beetroot	شمندر	53	0.9	7	2.7	1.7	5.4	0.7	197	120
+c-cabbage	Cabbage	ملفوف	58	1	6.4	3.3	2.5	3.2	0.4	133	130
+c-red-cabbage	Red cabbage	ملفوف أحمر	58	1.3	6.8	2.9	2.1	3.9	0.7	138	150
+c-sauerkraut	Sauerkraut	مخلل الملفوف	40	0.9	4.2	2.5	2.8	1.7	1.1	659	120
+c-roasted-vegetables	Roasted vegetables	خضار مشوية	100	2.8	12.4	4.7	3.4	4.6	1.2	227	180
+c-radishes	Radishes	فجل	16	0.7	3.4	0.1	1.6	1.9	0	39	60
+c-pumpkin	Pumpkin	يقطين	52	1.1	6.8	2.8	0.5	2.9	0.8	131	150
+c-okra-stew	Okra stew	بامية	59	2	7.8	2.9	3.3	1.6	0.7	137	200
+c-edamame	Edamame	إدامامي	140	11.5	8.6	7.6	5	2.1	1.3	127	100
+c-garden-salad	Garden salad	سلطة خضراء	24	1.1	4.6	0.2	1.5	1.9	0	39	150
+c-greek-salad	Greek salad	سلطة يونانية	48	2.8	4.3	2.3	1.5	1.4	0.9	246	200
+c-caesar-salad	Caesar salad	سلطة سيزر	77	4	7.5	3.4	1.8	1.2	1.7	238	180
+c-caprese-salad	Caprese salad	سلطة كابريزي	139	7.2	3.9	10.9	0.8	2.3	4.2	209	180
+c-potato-salad	Potato salad	سلطة بطاطس	168	1.5	15.8	11.1	1.5	1.3	1.7	179	180
+c-pasta-salad	Pasta salad	سلطة معكرونة	221	4.5	24.6	11.5	1.4	1.9	1.8	204	180
+c-coleslaw	Coleslaw	سلطة الملفوف	117	0.9	10.4	8	1.9	7.4	1.2	280	120
+c-tabbouleh	Tabbouleh	تبولة	127	1.6	9.7	9.7	1.8	1.3	1.5	495	150
+c-fattoush	Fattoush	فتوش	92.9	1.8	9.5	5.3	1.5	1.7	0.8	86.8	200
+c-tuna-salad	Tuna salad	سلطة تونة	194	10.1	2.9	15.8	0.4	2.1	2.5	418	150
+c-chicken-salad-bowl	Chicken salad bowl	سلطة دجاج	94.7	8.5	3.7	5.2	0.9	1.2	0.8	181.7	300
+c-bean-salad	Bean salad	سلطة فاصوليا	94	3.1	12.6	3.9	3.4	3.5	0.6	350	150
+c-poke-bowl	Poke bowl	بوكي	124.2	6.6	14	4.4	0.9	0.4	0.9	126.7	400
+c-white-bread	White bread	خبز أبيض	267	9.4	49.2	3.6	2.3	5.3	0.8	450	60
+c-whole-wheat-bread	Whole wheat bread	خبز القمح الكامل	254	12.3	43.1	3.5	6	4.4	0.7	430	60
+c-rye-bread	Rye bread	خبز الجاودار	259	8.5	48.3	3.3	5.8	3.9	0.6	570	60
+c-baguette	Baguette	باغيت	272	10.8	51.9	2.4	2.2	4.6	0.5	602	70
+c-bread-roll	Bread roll	خبز صغير	293	9.9	52.7	4.3	2.3	1.8	0.6	544	55
+c-pretzel	Pretzel	بريتزل	345	8	69.4	4	1.7	0.2	1.3	775	85
+c-pita-bread	Pita bread	خبز عربي	275	9.1	55.7	1.2	2.2	1.3	0.2	536	65
+c-flatbread	Flatbread	خبز تنور	311	11.1	50.2	7.3	5.2	3.7	3.2	508	90
+c-croissant	Croissant	كرواسون	406	8.2	45.8	21	2.6	11.3	11.7	300	60
+c-chocolate-croissant	Chocolate croissant	كرواسون بالشوكولاتة	421	7.4	49.4	22.8	3.3	19.9	12.9	242	70
+c-bagel	Bagel	بيغل	264	10.6	52.4	1.3	1.6	8.4	0.4	422	100
+c-toast-with-butter	Toast with butter	توست بالزبدة	347	9.2	47.6	13.3	2.2	5.2	6.3	498.5	60
+c-toast-with-jam	Toast with jam	توست بالمربى	288.5	7.4	58.5	2.8	2.1	18.7	0.6	356.1	70
+c-bread-with-cheese	Bread with cheese	خبز بالجبن	289.7	16.7	28.8	11.9	3.9	3.6	6.6	566.1	90
+c-bread-with-cold-cuts	Bread with cold cuts	خبز مع شرائح لحم	200.4	13.8	28.1	3.6	3.9	2.9	0.9	591	90
+c-avocado-toast	Avocado toast	توست الأفوكادو	219.5	7.8	27.9	9.3	6.7	2.8	1.5	240	130
+c-oatmeal	Oatmeal	شوفان مطبوخ	76	2.2	11.2	2.6	1.7	0.2	0.9	81	250
+c-muesli-with-milk	Muesli with milk	موسلي بالحليب	161	5.3	23.6	5.2	2.2	10.1	1.2	75.6	220
+c-cornflakes-with-milk	Cornflakes with milk	رقائق الذرة بالحليب	113	4	19.8	1.8	0.7	5.8	0.9	171.8	200
+c-granola-with-yogurt	Granola with yogurt	جرانولا بالزبادي	173.2	9.3	24.9	4.2	1.9	11.7	0.9	66.5	220
+c-pancakes	Pancakes	بان كيك	282	7.4	35.3	12.1	2.1	7	3	508	150
+c-waffle	Waffle	وافل	309	7.4	48.4	9.5	2.6	4.4	2.3	460	100
+c-crepe	Crêpe	كريب	224	8.8	22	11.3	0.6	4.5	3.4	278	120
+c-french-toast	French toast	خبز فرنسي محمص	273	10.4	32.3	11.4	1.2	10.1	3.3	302	130
+c-boiled-egg	Boiled egg	بيض مسلوق	143	12.4	1	10	0	0.2	3.2	129	55
+c-fried-egg	Fried egg	بيض مقلي	185	11.6	0.9	15	0	0.2	4.5	248	50
+c-scrambled-eggs	Scrambled eggs	بيض مخفوق	185	11.6	0.9	15	0	0.2	4.5	248	120
+c-omelette	Omelette	عجة بيض	185	11.6	0.9	15	0	0.2	4.5	248	130
+c-shakshouka	Shakshouka	شكشوكة	96.8	5.6	3.2	7.1	0.8	1.9	1.8	54.8	300
+c-yogurt	Yogurt	زبادي	78	3.8	5.6	4.5	0	4.1	2.3	42	200
+c-greek-yogurt	Greek yogurt	زبادي يوناني	94	8.8	4.8	4.4	0	3.2	2.4	34	200
+c-quark	Quark	كوارك	59	10.3	3.6	0.4	0	3.3	0.1	36	200
+c-fruit-yogurt	Fruit yogurt	زبادي بالفواكه	106	3.3	14.4	3.9	0.2	10.3	2	41	150
+c-labneh	Labneh	لبنة	109.3	7.9	4.9	6.4	0	3.3	3.6	36.4	60
+c-cottage-cheese	Cottage cheese	جبن قريش	82	11	4.3	2.3	0	4.1	1.3	321	150
+c-feta-cheese	Feta cheese	جبنة فيتا	273	19.7	5.6	19.1	0	1.6	11.2	1034	40
+c-mozzarella	Mozzarella	موتزاريلا	296	23.7	4.4	20.4	0	1.8	11.7	699	60
+c-hard-cheese	Hard cheese	جبن صلب	356	24.9	2.2	27.4	0	2.2	17.6	819	40
+c-halloumi	Halloumi	حلوم	284.5	21.7	5	19.7	0	1.7	11.4	866.5	80
+c-glass-of-milk	Glass of milk	كوب حليب	50	3.4	4.9	1.9	0	4.9	1.1	39	250
+c-ayran	Ayran	عيران	42.9	2.1	3.1	2.5	0	2.2	1.3	24.9	250
+c-white-rice	White rice	أرز أبيض	129	2.7	28	0.3	0.4	0.1	0.1	244	180
+c-brown-rice	Brown rice	أرز بني	123	2.4	25.8	1.1	1	0.2	0.2	201	180
+c-fried-rice	Fried rice	أرز مقلي	174	3.8	32.5	3.2	1.1	0.6	0.5	361	250
+c-bulgur	Bulgur	برغل	83	3.1	18.5	0.2	4.5	0.1	0	219	180
+c-couscous	Couscous	كسكس	111	3.8	23.1	0.2	1.4	0.1	0	189	180
+c-couscous-with-vegetables-and-meat	Couscous with vegetables and meat	كسكس بالخضار واللحم	114	6	14.7	3.3	1.4	0.8	1.3	248.5	400
+c-quinoa	Quinoa	كينوا	146	4.2	20.2	5.4	2.7	0.8	1.8	184	170
+c-spaghetti-with-tomato-sauce	Spaghetti with tomato sauce	سباغيتي بصلصة الطماطم	160	3.4	18.4	8	1.7	2.7	1.1	387	350
+c-spaghetti-bolognese	Spaghetti bolognese	سباغيتي بولونيز	178	5.4	17.7	9.2	1.5	2.3	1.6	383	350
+c-spaghetti-carbonara	Spaghetti carbonara	سباغيتي كاربونارا	213	5.7	15.4	14.1	0.9	0.6	4.6	562	320
+c-pasta-with-cream-sauce	Pasta with cream sauce	معكرونة بالكريمة	204	3.7	15.6	13.9	0.9	0.7	4.8	577	320
+c-pasta-with-pesto	Pasta with pesto	معكرونة بالبيستو	220.4	6.2	26.9	9.7	1.7	0.6	1.7	345.4	300
+c-lasagna	Lasagna	لازانيا	139	7.5	16.2	5	1.6	3.3	2.3	390	300
+c-macaroni-and-cheese	Macaroni and cheese	معكرونة بالجبن	223	8.7	23.1	10.5	1.2	2.4	5.2	358	250
+c-ravioli	Ravioli	رافيولي	98	4	15.2	2.3	1.2	3.6	1	246	250
+c-gnocchi	Gnocchi	نيوكي	135	2.4	17.2	6.3	1	1	3.4	279	220
+c-risotto	Risotto	ريزوتو	171.3	4.7	23.9	6	0.5	0.2	3.2	358.1	300
+c-ramen	Ramen	رامن	89.8	6	6.9	4.2	0.3	0.3	1.6	270.6	500
+c-pho	Pho	حساء فو	77	5.8	5.6	3.3	0.4	0.5	1.3	365	500
+c-fried-noodles	Fried noodles	نودلز مقلية	121	4.8	20.2	2.4	1.3	2.6	0.5	430	300
+c-pad-thai	Pad Thai	باد تاي	154	8.1	14.4	7.5	1.2	4.1	1.3	384	300
+c-kasespatzle	Käsespätzle	شبيتزله بالجبن	198.9	8.7	18.5	10	0.9	1	5.5	361.4	300
+c-grilled-chicken-breast	Grilled chicken breast	صدر دجاج مشوي	151	22.3	2.4	5.8	0	0	0.9	450	150
+c-roast-chicken	Roast chicken	دجاج محمر	218	23.8	0.1	13.6	0	0.1	3.5	358	200
+c-chicken-wings	Chicken wings	أجنحة دجاج	323	17.8	15	21.3	0.3	0.1	5	843	150
+c-fried-chicken	Fried chicken	دجاج مقلي	288	17.8	12.1	18.8	0.6	0.1	4.3	624	180
+c-chicken-nuggets	Chicken nuggets	ناجتس دجاج	307	15.9	14.9	20.4	0.9	0.1	3.6	594	120
+c-schnitzel	Schnitzel	شنيتزل	219	24.6	6	10	0.2	0.1	1.6	318	180
+c-steak	Steak	ستيك لحم	229	27	0	12.9	0	0	5.3	369	200
+c-minced-beef	Minced beef	لحم بقري مفروم	261	25.6	0	16.8	0	0	6.5	381	120
+c-meatballs	Meatballs	كرات لحم	186	18	0.1	12	0	0.1	4.6	801	180
+c-meat-patty	Meat patty	فريكاديل	199	17.5	7.2	10.7	0.4	1.8	4	416	120
+c-beef-stew	Beef stew	يخنة لحم	107	8.8	6.3	5.1	1.3	1.6	1.9	307	300
+c-goulash	Goulash	غولاش	107	8.8	6.3	5.1	1.3	1.6	1.9	307	300
+c-roast-beef	Roast beef	لحم بقر مشوي	206	29.1	0	9.7	0	0	3.8	372	150
+c-lamb-chops	Lamb chops	ريش غنم	264	27.4	0	16.3	0	0	6.6	387	150
+c-pork-roast	Pork roast	لحم خنزير مشوي	181	26.6	0	7.5	0	0	2.4	353	150
+c-bacon	Bacon	لحم مقدد	484	37.4	1.9	35.8	0	1.6	12.3	1757	25
+c-ham	Ham	لحم خنزير مدخن	117	19	1.6	3.9	0	1.5	1.3	1149	50
+c-sausage	Sausage	نقانق	333	13.7	2.9	29.2	0	0	10	846	120
+c-salami	Salami	سلامي	378	21.1	0.7	31.6	0	0.3	11.4	1756	40
+c-grilled-salmon	Grilled salmon	سلمون مشوي	259	25.9	0	16.5	0	0	3.8	288	150
+c-smoked-salmon	Smoked salmon	سلمون مدخن	117	18.3	0	4.3	0	0	0.9	672	60
+c-grilled-fish	Grilled fish	سمك مشوي	208	23	0	12.4	0	0	3	307	180
+c-fried-fish	Fried fish	سمك مقلي	269	16.1	11.7	17.2	0.5	0.2	2.8	399	170
+c-fish-fingers	Fish fingers	أصابع سمك	277	11	21.7	16.2	1.5	1.6	3.7	402	120
+c-tuna-canned	Tuna, canned	تونة معلبة	85	19	0.1	0.9	0	0	0.2	219	100
+c-shrimp	Shrimp	روبيان	90	17.2	1.1	1.3	0	0	0.3	248	120
+c-fried-squid-rings	Fried squid rings	حلقات كاليماري	234	13.8	14.1	13.2	0.5	0.2	1.9	377	130
+c-mussels	Mussels	بلح البحر	109	15.1	4.7	2.8	0	0	0.5	362	150
+c-oysters	Oysters	محار	51	5.7	2.7	1.7	0	0.6	0.5	85	90
+c-scallops	Scallops	إسكالوب بحري	108	15.3	4	2.9	0	0	0.8	412	120
+c-tofu	Tofu	توفو	61	7.2	1.2	3.7	0.2	0.7	0.5	8	150
+c-lentils	Lentils	عدس	166	8.4	18.7	6.9	7.3	1.7	0.9	218	180
+c-chickpeas	Chickpeas	حمص حب	211	8.2	25.5	8.9	7.1	4.5	1.1	222	160
+c-kidney-beans	Kidney beans	فاصوليا حمراء	177	8.1	21.2	7	6.9	0.3	0.9	218	160
+c-baked-beans	Baked beans	فاصوليا بالصلصة	105	4.5	21.6	0.9	4.4	8.2	0.2	391	200
+c-nuts	Nuts	مكسرات	610	19.6	20.9	53.8	7.4	4.5	7.6	313	30
+c-almonds	Almonds	لوز	598	21	21	52.5	10.9	4.9	4.1	3	30
+c-walnuts	Walnuts	جوز	730	14.6	10.9	69.7	5.2	2.6	6	0	30
+c-peanuts	Peanuts	فول سوداني	587	24.4	21.3	49.7	8.4	4.9	7.7	410	30
+c-pistachios	Pistachios	فستق	572	21.1	28.3	45.8	10.3	7.7	5.6	6	30
+c-cashews	Cashews	كاجو	574	15.3	32.7	46.4	3	5	9.2	16	30
+c-hummus	Hummus	حمص بالطحينة	243	7.3	14.9	17.1	5.4	0.3	2.2	438	100
+c-baba-ghanoush	Baba ghanoush	بابا غنوج	183	4.8	8.2	15	3.9	2.8	2.2	209	100
+c-falafel	Falafel	فلافل	514	8.3	29	41.2	4.8	4.5	5.4	499	120
+c-falafel-wrap	Falafel wrap	ساندويتش فلافل	265	6.2	27	14.8	2.5	3	2.1	359	280
+c-chicken-shawarma	Chicken shawarma	شاورما دجاج	208.2	13	18.5	9	0.9	0.9	1.4	414.8	300
+c-doner-kebab	Döner kebab	دونر كباب	184	11.2	18.8	6.8	1	1.7	2.5	323	380
+c-kebab-skewers	Kebab skewers	كباب مشوي	281	24.6	0	19.5	0	0	8.1	388	180
+c-shish-tawook	Shish tawook	شيش طاووق	151	22.3	2.4	5.8	0	0	0.9	450	180
+c-kibbeh	Kibbeh	كبة	254.6	14	7.9	18.6	1.9	0.2	5.2	281.8	150
+c-kabsa	Kabsa	كبسة	176.5	10.6	16.9	7.1	0.2	0.1	1.6	283.6	450
+c-mandi	Mandi	مندي	204.6	10.9	16.9	9.8	0.2	0	3.6	291.6	450
+c-biryani	Biryani	برياني	145	8.5	12.2	6.8	1	1.7	3	98	400
+c-mansaf	Mansaf	منسف	184.8	9.3	15.1	9.3	0.4	0.9	3.2	233.6	450
+c-maqluba	Maqluba	مقلوبة	184.5	8.6	18.8	8.2	0.7	0.5	1.6	288.1	420
+c-koshari	Koshari	كشري	145.2	4.3	23.3	3.8	2.4	1.8	0.5	285.9	400
+c-ful-medames	Ful medames	فول مدمس	194	6.5	17.1	11.3	4.7	1.6	1.6	202.6	250
+c-molokhia	Molokhia	ملوخية	78.1	3.3	3.2	5.8	1.5	0.6	0.9	150.6	250
+c-stuffed-grape-leaves	Stuffed grape leaves	ورق عنب	168	2.3	13.9	11.9	3.1	2.8	1.9	166	150
+c-stuffed-vegetables	Stuffed vegetables	محشي	178	7.8	9.9	11.7	0.7	2.2	3.5	320	280
+c-moussaka	Moussaka	مسقعة	180.4	8.4	12.7	10.6	1.4	2.5	2.7	378.6	300
+c-tajine	Tajine	طاجين	117	8.2	6.3	6.4	1.3	1.6	2.6	308	350
+c-harira-soup	Harira soup	حريرة	94.2	5.5	12	2.9	4	2	0.7	247.4	300
+c-lentil-soup	Lentil soup	شوربة عدس	60	3.8	10.2	0.7	3.7	1.7	0.1	244	300
+c-freekeh-with-chicken	Freekeh with chicken	فريكة بالدجاج	130.2	10.3	12.1	4.9	2.9	0.1	1.3	267.6	380
+c-manakish-with-zaatar	Manakish with zaatar	مناقيش زعتر	374.1	8.5	46.3	17	2.4	1.1	2.6	442.1	150
+c-cheese-manakish	Cheese manakish	مناقيش جبنة	266	11.4	33.3	9.7	2.3	3.6	4.5	540	180
+c-lahmacun	Lahmacun	لحم بعجين	233.3	12	31.3	6.2	1.4	1.2	2.4	404.1	160
+c-borek	Börek	بورك	212	8.3	10.3	15.2	1	0.6	6.5	392	150
+c-sambousek	Sambousek	سمبوسك	310	5.1	33.2	17.5	1.8	1.3	4.4	388	100
+c-baklava	Baklava	بقلاوة	440	6.6	37.5	29.3	2.5	12.8	10.9	311	60
+c-kunafa	Kunafa	كنافة	370.6	10.7	32.4	22.3	1.4	13.9	9.5	389.9	130
+c-basbousa	Basbousa	بسبوسة	340	4.2	47.4	15.2	1.1	23.9	4.6	315	80
+c-maamoul	Maamoul	معمول	432.8	4.3	67.7	17.2	3.6	36.2	5.3	230.2	40
+c-halva	Halva	حلاوة طحينية	469	12.5	60.5	21.5	4.5	0	4.1	195	30
+c-rice-pudding	Rice pudding	أرز بالحليب	108	3.2	18.4	2.1	0.3	11.6	1.2	97	180
+c-date-balls	Date balls	كرات التمر	392.6	8.9	56.1	18.6	9	42.9	1.5	2.4	40
+c-currywurst	Currywurst	كاري فورست	265.8	9.9	10.1	20.5	0.1	6.5	7	870.6	220
+c-currywurst-with-fries	Currywurst with fries	كاري فورست مع بطاطس	251.8	7	15.3	18.2	0.8	3.6	5	627.7	380
+c-bratwurst-in-a-roll	Bratwurst in a roll	نقانق في خبز	319	12.4	20.3	20.5	0.8	0.6	6.7	740.3	180
+c-potato-pancakes	Potato pancakes	فطائر البطاطس	196	4.5	20.6	10.8	2.2	1.1	1.8	402	180
+c-potato-soup	Potato soup	شوربة بطاطس	90	1.5	10.5	4.7	1.2	1	2.5	240	300
+c-potato-dumplings	Potato dumplings	كرات البطاطس	135	2.4	17.2	6.3	1	1	3.4	279	200
+c-cabbage-rolls	Cabbage rolls	ملفوف محشي	114	8.3	8.8	5.1	1.3	3.5	1.9	338	250
+c-flammkuchen	Flammkuchen	فلام كوخن	266	11.4	33.3	9.7	2.3	3.6	4.5	540	250
+c-quiche	Quiche	كيش	387	15.5	12.1	30.6	0.7	1.9	14.7	570	180
+c-leberkase	Leberkäse	ليبركيزه	281	10.3	6.3	23.8	0	2	7.4	1100	130
+c-mashed-potatoes	Mashed potatoes	بطاطس مهروسة	114	2.1	17.6	4.1	1.2	2.1	2.1	210	200
+c-fried-potatoes	Fried potatoes	بطاطس مقلية بالمقلاة	197	1.9	18.4	13	1.6	1.2	1.8	340	200
+c-potato-gratin	Potato gratin	غراتان البطاطس	168	7.1	13.5	9.6	0.8	2.1	5.2	322	220
+c-paella	Paella	باييلا	169	9.5	15.8	7.2	0.6	0.7	1.9	737	350
+c-pierogi	Pierogi	بيروجي	195	5.3	29.6	6.1	0.9	1.8	1.3	474	220
+c-apple-strudel	Apple strudel	شترودل التفاح	281	2	37.2	14.1	0.8	21.1	7.6	132	150
+c-hamburger	Hamburger	همبرغر	288	17.5	20.7	14.4	0.7	3	5.5	355	180
+c-cheeseburger	Cheeseburger	تشيز برغر	296	17.9	18.7	16.1	0.6	3	6.9	438	200
+c-chicken-burger	Chicken burger	برغر دجاج	281	12.2	27.5	13.5	1.7	3.1	3.1	571	200
+c-veggie-burger	Veggie burger	برغر نباتي	224	13	30.8	5.2	3.5	3.9	1.2	534	190
+c-french-fries	French fries	بطاطس مقلية	225	2.5	23.2	14.1	1.8	0.3	2	295	130
+c-pizza-margherita	Pizza margherita	بيتزا مارغريتا	266	11.4	33.3	9.7	2.3	3.6	4.5	540	300
+c-pepperoni-or-salami-pizza	Pepperoni or salami pizza	بيتزا سلامي	282	11.7	32	11.9	2.3	3.3	5.1	620	300
+c-vegetable-pizza	Vegetable pizza	بيتزا خضار	242	10.3	30.7	8.7	2.2	3.6	4	484	320
+c-hot-dog	Hot dog	هوت دوغ	296	10.8	23.7	17.4	0.8	3.9	6.7	681	130
+c-sandwich	Sandwich	ساندويتش	287	12.8	33.8	12	1.9	8.9	3.4	542	180
+c-grilled-cheese-sandwich	Grilled cheese sandwich	ساندويتش جبن مشوي	343	11	28.1	20.8	1.2	4.5	10	822	130
+c-chicken-wrap	Chicken wrap	راب دجاج	252	20.8	17.3	10.4	1.2	1.6	4	574	250
+c-tuna-sandwich	Tuna sandwich	ساندويتش تونة	244	10.6	17	14.8	1.3	2.6	4.1	564	200
+c-burrito	Burrito	بوريتو	219	11.1	23.9	8.5	2.5	1.7	3.5	486	300
+c-tacos	Tacos	تاكو	246	15.3	15.6	13.6	2.2	0.3	4.2	367	200
+c-quesadilla	Quesadilla	كاساديا	316	13.4	28.6	16.2	2	2.4	8.5	676	180
+c-nachos	Nachos	ناتشوز	265	7.6	23.9	15.8	1.7	0.4	3.5	488	200
+c-onion-rings	Onion rings	حلقات بصل	352	4.2	39.9	19.8	2.6	5	3.2	575	100
+c-mozzarella-sticks	Mozzarella sticks	أصابع موتزاريلا	325	14.8	25.1	18.3	2	2.4	6.8	861	100
+c-sushi-rolls	Sushi rolls	سوشي رول	94	2.9	18.4	0.7	1	2.1	0.1	428	220
+c-salmon-nigiri	Salmon nigiri	نيغيري سلمون	94	2.9	18.4	0.7	1	2.1	0.1	428	160
+c-chicken-curry	Chicken curry	كاري الدجاج	107	6.5	6.5	6.5	1.4	2.6	1.6	376	300
+c-chicken-curry-with-rice	Chicken curry with rice	كاري الدجاج مع الأرز	116	5	15.1	4	1	1.6	1	324	400
+c-butter-chicken	Butter chicken	دجاج بالزبدة	137.9	6.1	6.2	10.2	1.3	2.5	3.8	362.7	300
+c-tikka-masala	Tikka masala	تكا ماسالا	121.2	6.2	6.4	8.2	1.3	2.6	2.7	354.7	300
+c-dal	Dal	دال العدس	111	3.7	12.3	5.7	3.4	3.2	1.3	383	280
+c-palak-paneer	Palak paneer	بالاك بانير	101	5.4	4.3	7	0.9	1.9	1.8	242	250
+c-vegetable-curry	Vegetable curry	كاري الخضار	86	1.6	8.8	5.3	1.8	3.2	1.3	388	300
+c-samosa	Samosa	سمبوسة	310	5.1	33.2	17.5	1.8	1.3	4.4	388	100
+c-naan-bread	Naan bread	خبز نان	311	11.1	50.2	7.3	5.2	3.7	3.2	508	90
+c-spring-rolls	Spring rolls	سبرينغ رول	270	5.6	30	14.1	2.3	5.6	2.1	463	130
+c-fresh-rice-paper-rolls	Fresh rice paper rolls	لفائف ورق الأرز	68	4.5	11.1	0.4	1.2	1.1	0.1	155.2	180
+c-dumplings	Dumplings	دامبلنغ	113	6.9	11.1	4.6	1.2	2.3	1.4	368	180
+c-kung-pao-chicken	Kung pao chicken	دجاج كونغ باو	129	9.8	6.9	7	1.5	3	1.4	402	300
+c-sweet-and-sour-chicken	Sweet and sour chicken	دجاج حلو وحامض	250	10.1	23.9	12.7	1	11.5	1.9	246	300
+c-stir-fried-vegetables	Stir-fried vegetables	خضار مقلية سريعا	43	1.3	5.7	1.7	1.2	2.6	0.3	344	250
+c-beef-with-broccoli	Beef with broccoli	لحم بالبروكلي	160	10.4	5.1	10.6	1.3	1.2	1.9	440	300
+c-bibimbap	Bibimbap	بيبيمباب	76	5.5	8.1	2.4	1.1	1.5	0.5	435	400
+c-kimchi	Kimchi	كيمتشي	15	1.1	2.4	0.5	1.6	1.1	0.1	498	60
+c-miso-soup	Miso soup	حساء ميسو	24	2.2	2.3	0.8	0.6	0.8	0.2	467	250
+c-tomato-soup	Tomato soup	شوربة طماطم	19	0.7	3.6	0.4	0.9	2	0.1	244	300
+c-vegetable-soup	Vegetable soup	شوربة خضار	27	0.8	5.1	0.5	1	1.3	0.1	243	300
+c-chicken-soup	Chicken soup	شوربة دجاج	53	3.8	6.2	1.4	0.7	0.8	0.3	248	300
+c-pumpkin-soup	Pumpkin soup	شوربة يقطين	82.7	1.2	7.9	5.6	0.6	2.8	2.4	125.7	300
+c-mushroom-soup	Mushroom soup	شوربة فطر	74	2.1	5.7	4.8	1.2	1.7	2.5	242	300
+c-onion-soup	Onion soup	شوربة بصل	108	5.5	11.8	4.5	1.1	2.5	2.4	378	300
+c-pea-soup	Pea soup	شوربة بازلاء	61	3.5	10.6	0.7	3.8	2.2	0.1	244	300
+c-chili-con-carne	Chili con carne	تشيلي بالحم	118	9.8	10.2	4.3	3	1.5	1.6	340	300
+c-chocolate-cake	Chocolate cake	كعكة شوكولاتة	345	3.3	52.2	15.2	1.6	37.8	4.1	295	110
+c-cream-cake-with-fruit	Cream cake with fruit	كعكة بالكريمة والفواكه	214	3.3	40.1	4.7	0.9	25.9	2.5	313	130
+c-red-velvet-cake	Red velvet cake	كعكة ريد فلفت	355	2.8	54.4	14.6	1.2	40.2	3	296	110
+c-cheesecake	Cheesecake	تشيز كيك	399	5.3	34.8	26.5	0.5	26.6	14.4	277	130
+c-carrot-cake	Carrot cake	كعكة الجزر	374	2.5	51.8	17.5	1.1	38.5	3.2	288	110
+c-apple-pie	Apple pie	فطيرة تفاح	296	2.7	37.5	15.3	1.8	15.9	5.3	217	130
+c-fruit-tart	Fruit tart	تارت فواكه	316	3	42.6	16.1	2.6	21.4	2.5	333	120
+c-sponge-cake	Sponge cake	كيك إسفنجي	353	5	53.6	14	0.6	33.4	4.8	377	80
+c-cupcake	Cupcake	كب كيك	352	2.8	53.6	14.8	1	39.5	3.5	304	70
+c-muffin	Muffin	مافن	375	4.5	53	16.1	1.1	31.5	2.8	336	100
+c-brownie	Brownie	براوني	405	4.8	63.9	16.3	2.1	36.6	4.2	286	60
+c-donut	Donut	دونات	426	5.5	49.5	22.9	1.8	23.5	9.9	378	65
+c-cinnamon-roll	Cinnamon roll	لفائف القرفة	452	4.5	48.6	26.6	1.2	25.7	12.6	305	90
+c-tiramisu	Tiramisu	تيراميسو	353	5.7	29.4	23.9	0.6	18.7	13.3	173	130
+c-ice-cream	Ice cream	آيس كريم	221	3.6	26.4	11.3	0.8	22.9	6.9	90	120
+c-pudding	Pudding	بودينغ	142	2.1	23	4.6	0	17.2	1.3	152	150
+c-creme-caramel	Crème caramel	كريم كراميل	178	5.2	28.2	4.9	0	28.1	2.2	163	130
+c-macarons	Macarons	ماكارون	460	3	61.2	22.6	5.1	45.2	20.1	241	40
+c-cookies	Cookies	بسكويت الشوكولاتة	492	5.1	65.4	24.7	2	32.9	8.1	311	40
+c-biscuits	Biscuits	بسكويت	492	5.1	65.4	24.7	2	32.9	8.1	311	40
+c-chocolate-bar	Chocolate bar	لوح شوكولاتة	535	7.7	59.4	29.7	3.4	51.5	18.5	79	40
+c-dark-chocolate	Dark chocolate	شوكولاتة داكنة	550	5.1	60	32.2	7.2	46.1	19	23	30
+c-gummy-candy	Gummy candy	حلوى جيلاتينية	396	0	98.9	0	0.1	59	0	44	40
+c-potato-chips	Potato chips	رقائق البطاطس	532	6.4	53.8	34	3.1	0.3	3.4	527	40
+c-popcorn	Popcorn	فشار	518	9.1	55	30.6	10.2	0.6	14.3	764	30
+c-crackers	Crackers	مقرمشات	510	6.6	61.3	26.4	2.3	8.2	5.6	726	30
+c-rice-cakes	Rice cakes	كعك الأرز	392	7.1	81.1	4.3	4.2	0.9	0.9	71	20
+c-protein-bar	Protein bar	لوح بروتين	415	25	50.5	12.5	12.5	28.8	6.2	238	55
+c-cereal-bar	Cereal bar	لوح حبوب	471	10.1	64.4	19.8	5.3	28.6	2.4	294	35
+c-peanut-butter	Peanut butter	زبدة الفول السوداني	598	22.2	22.3	51.4	5	10.5	10.3	426	20
+c-olive-oil	Olive oil	زيت زيتون	900	0	0	100	0	0	15.5	2	10
+c-butter	Butter	زبدة	743	0.8	0.1	82.2	0	0.6	45.6	524	10
+c-honey	Honey	عسل	304	0.3	82.4	0	0.2	82.1	0	4	20
+c-black-coffee	Black coffee	قهوة سوداء	1	0.1	0	0	0	0	0	2	200
+c-coffee-with-milk	Coffee with milk	قهوة بالحليب	43	2.8	4.3	1.6	0	4.1	0.9	35	250
+c-cappuccino	Cappuccino	كابتشينو	27	1.7	2.8	1	0	2.5	0.6	23	200
+c-tea	Tea	شاي	1	0	0.3	0	0	0	0	3	250
+c-orange-juice	Orange juice	عصير برتقال	47	0.8	10.2	0.3	0.3	8.2	0	2	250
+c-cola	Cola	كولا	42	0	10.4	0.2	0	9.9	0	3	330
+c-smoothie	Smoothie	سموذي	66	2.3	12	1.1	1.1	8.9	0.6	28	300
+c-protein-shake	Protein shake	مخفوق البروتين	80.2	10.8	5	1.9	0.3	4.4	1.1	50.7	330
+c-hot-chocolate	Hot chocolate	شوكولاتة ساخنة	72	1.8	13.9	1	0.2	12	0.6	66	250
+c-beer	Beer	بيرة	43	0.5	3.5	0	0	0	0	4	500
+c-wine	Wine	نبيذ	85	0.1	2.6	0	0	0.6	0	4	150
+c-water	Water	ماء	0	0	0	0	0	0	0	4	250

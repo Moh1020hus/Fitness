@@ -6,8 +6,8 @@ import app.offlinefit.core.Measure.*
 import app.offlinefit.core.Pattern.*
 
 object ExerciseLibrary {
-    private fun e(id: String, name: String, p: Pattern, eq: Equipment, l: Level, muscles: String, how: String, m: Measure = REPS) =
-        Exercise(id, name, p, eq, l, m, muscles, how)
+    private fun e(id: String, name: String, p: Pattern, eq: Equipment, l: Level, muscles: String, how: String, m: Measure = REPS, auto: Boolean = true) =
+        Exercise(id, name, p, eq, l, m, muscles, how, auto)
 
     val all: List<Exercise> = listOf(
         e("bw_squat", "Bodyweight squat", SQUAT, NONE, BEGINNER, "Thighs, glutes", "Feet shoulder-width. Sit back and down, knees over toes, chest up."),
@@ -61,7 +61,7 @@ object ExerciseLibrary {
         e("db_pullover", "Dumbbell pullover", V_PULL, DUMBBELLS, BEGINNER, "Back, chest", "Lie down, one dumbbell over your chest. Lower it behind your head with soft elbows."),
         e("pulldown", "Lat pulldown", V_PULL, GYM, BEGINNER, "Back, biceps", "Pull the bar to your upper chest, elbows down."),
         e("assist_pullup", "Assisted pull-up", V_PULL, GYM, BEGINNER, "Back, biceps", "Full hang to chin over the bar, slow on the way down."),
-        e("pullup", "Pull-up", V_PULL, GYM, INTERMEDIATE, "Back, biceps", "Start from a full hang. Pull your chest to the bar."),
+        e("pullup", "Pull-up", V_PULL, BAR, INTERMEDIATE, "Back, biceps", "Start from a full hang. Pull your chest to the bar."),
 
         e("plank", "Plank", CORE, NONE, BEGINNER, "Core", "Elbows under shoulders, body straight, squeeze glutes.", SECONDS),
         e("side_plank", "Side plank", CORE, NONE, BEGINNER, "Side core", "Hips high, straight line. Hold each side.", SECONDS),
@@ -109,6 +109,36 @@ object ExerciseLibrary {
         e("deep_squat_hold", "Deep squat hold", MOBILITY, NONE, BEGINNER, "Hips, ankles", "Sink into a deep squat, hold a door frame if needed.", SECONDS),
         e("figure_four", "Figure-four stretch", MOBILITY, NONE, BEGINNER, "Glutes", "On your back, ankle over the other knee, pull the leg in. Do each side.", SECONDS),
         e("cobra", "Cobra stretch", MOBILITY, NONE, BEGINNER, "Abs, spine", "Face down, press your chest up, hips stay low.", SECONDS),
+
+        // Calisthenics
+        e("neg_pullup", "Slow negative pull-up", V_PULL, BAR, BEGINNER, "Back, biceps", "Step or jump up to the top, then lower yourself for five seconds."),
+        e("chinup", "Chin-up", V_PULL, BAR, INTERMEDIATE, "Back, biceps", "Palms face you. Pull until your chin clears the bar."),
+        e("dead_hang", "Dead hang", V_PULL, BAR, BEGINNER, "Forearms, shoulders", "Hang with straight arms, shoulders pulled slightly down.", SECONDS, auto = false),
+        e("explosive_pullup", "Explosive pull-up", V_PULL, BAR, ADVANCED, "Back, biceps", "Pull as fast and as high as you can, chest to the bar.", auto = false),
+        e("muscle_up", "Muscle-up", V_PULL, BAR, ADVANCED, "Back, chest, triceps", "Explosive high pull, lean over the bar, then press out.", auto = false),
+        e("inverted_row", "Inverted row", H_PULL, BAR, BEGINNER, "Back, biceps", "Body straight under a low bar. Pull your chest to it."),
+        e("bar_dip", "Parallel bar dip", H_PUSH, BAR, INTERMEDIATE, "Chest, triceps", "Lower until your elbows reach 90 degrees, lean slightly forward, press up."),
+        e("archer_pushup", "Archer push-up", H_PUSH, NONE, ADVANCED, "Chest, triceps", "Hands wide. Shift over one arm while the other stays straight. Count reps per side.", auto = false),
+        e("pseudo_planche", "Pseudo planche push-up", H_PUSH, NONE, ADVANCED, "Chest, shoulders, core", "Hands by your waist, lean forward and keep the lean.", auto = false),
+        e("wall_handstand", "Handstand against the wall", V_PUSH, NONE, INTERMEDIATE, "Shoulders, core", "Belly to the wall, arms locked, push the floor away.", SECONDS, auto = false),
+        e("hspu", "Handstand push-up on the wall", V_PUSH, NONE, ADVANCED, "Shoulders, triceps", "Lower your head to a cushion with control, then press up.", auto = false),
+        e("hollow_hold", "Hollow body hold", CORE, NONE, BEGINNER, "Core", "Lower back on the floor, shoulders and legs raised, arms long.", SECONDS),
+        e("l_sit", "L-sit", CORE, NONE, INTERMEDIATE, "Core, triceps", "Hands on the floor or two blocks, push up and hold your legs straight ahead.", SECONDS, auto = false),
+        e("knee_raise", "Hanging knee raise", CORE, BAR, BEGINNER, "Lower abs", "Hang still and lift your knees to your chest without swinging."),
+        e("hanging_leg_raise", "Hanging leg raise", CORE, BAR, INTERMEDIATE, "Lower abs", "Straight legs to hip height or higher, slow on the way down."),
+        e("mountain_climber", "Mountain climbers", CORE, NONE, BEGINNER, "Core, heart and lungs", "Push-up position, drive your knees forward in turn, hips low.", SECONDS, auto = false),
+        e("burpee", "Burpee", CARDIO, NONE, INTERMEDIATE, "Whole body", "Hands down, jump back, chest to the floor, jump up.", auto = false),
+
+        // Legs
+        e("wall_sit", "Wall sit", SQUAT, NONE, BEGINNER, "Thighs", "Back on the wall, knees at 90 degrees, hold.", SECONDS, auto = false),
+        e("jump_squat", "Jump squat", SQUAT, NONE, INTERMEDIATE, "Thighs, glutes", "Squat, jump, land softly and go straight into the next one.", auto = false),
+        e("assisted_pistol", "Assisted pistol squat", LUNGE, NONE, INTERMEDIATE, "Thighs, glutes", "Hold a door frame, one leg forward, sit down on the other. Count reps per side.", auto = false),
+        e("pistol", "Pistol squat", LUNGE, NONE, ADVANCED, "Thighs, glutes, core", "One leg straight ahead, squat all the way down on the other. Count reps per side.", auto = false),
+        e("cossack", "Cossack squat", LUNGE, NONE, INTERMEDIATE, "Thighs, inner thighs", "Wide stance. Sit over one leg, keep the other straight. Count reps per side."),
+        e("nordic", "Nordic curl", HINGE, NONE, ADVANCED, "Hamstrings", "Knees on a cushion, feet held down. Lower forward as slowly as you can.", auto = false),
+        e("leg_extension", "Leg extension machine", SQUAT, GYM, BEGINNER, "Thighs", "Straighten your knees, pause at the top, lower slowly."),
+        e("hip_thrust", "Barbell hip thrust", HINGE, GYM, INTERMEDIATE, "Glutes", "Upper back on a bench, padded bar on your hips. Drive up and squeeze."),
+        e("sl_calf", "Single-leg calf raise", CALVES, NONE, INTERMEDIATE, "Calves", "One foot on a step, full stretch, pause at the top. Count reps per side."),
     )
     private val byId = all.associateBy { it.id }
     operator fun get(id: String): Exercise? = byId[id]

@@ -23,43 +23,73 @@ data class LabelResult(
 ) {
     val found get() = perServing != null || per100 != null
 
+    /** All main values were read and they agree with each other, so the camera can stop looking. */
+    val solid: Boolean get() {
+        val n = perServing ?: per100 ?: return false
+        val p = normalisedPer100()
+        return missing.isEmpty() && warnings.isEmpty() && n.kcal > 0 &&
+            (p == null || (p.kcal <= 910 && p.protein + p.carbs + p.fat <= 105))
+    }
+
     /** Values per 100 g, worked out from the serving when the label only lists that. */
     fun normalisedPer100(): Nutrients? =
         per100 ?: servingGrams?.takeIf { it > 0 }?.let { g -> perServing?.times(100 / g) }
 }
 
-/** Turns the words found on a nutrition label into numbers. Handles US and UK/EU layouts in English. */
+/**
+ * Turns the words found on a nutrition label into numbers. Handles US and EU layouts. German and English are the main
+ * languages; French, Italian, Spanish, Dutch, Polish, Turkish and Arabic names are known too.
+ */
 object LabelParser {
     private enum class Field { KCAL, FAT, SAT, CARBS, SUGAR, FIBER, PROTEIN, SODIUM, SALT, IGNORE }
 
     private val keywords: List<Pair<Regex, Field>> = listOf(
+        // Lines that look like one of the wanted nutrients but are not.
         "calories from fat|includes|added sugars?|trans(?:[ -]?fat)?|(?:of which )?(?:poly|mono)[ -]?unsaturate[sd]?(?: fat)?|" +
             "cholesterol|sugar alcohols?|polyols|starch|soluble fib(?:er|re)|insoluble fib(?:er|re)|vitamin \\w+|" +
-            "calcium|iron|potassium|omega[ -]?\\d" to Field.IGNORE,
-        "saturated fat|(?:of which )?saturate[sd]?(?: fat)?|sat\\.? fat" to Field.SAT,
-        "total sugars?|(?:of which )?sugars?" to Field.SUGAR,
-        "total carbohydrates?|carbohydrates?|total carbs?\\.?|carbs?\\b" to Field.CARBS,
-        "dietary fib(?:er|re)|fib(?:er|re)" to Field.FIBER,
-        "total fat|fat\\b" to Field.FAT,
-        "proteins?" to Field.PROTEIN,
-        "sodium" to Field.SODIUM,
-        "salt" to Field.SALT,
-        "calories|energy(?: value)?|energie" to Field.KCAL,
-    ).map { Regex(it.first) to it.second }
+            "calcium|iron|potassium|omega[ -]?\\d|" +
+            "(?:einfach|mehrfach)[ -]*unges[aä]ttigte?\\w*(?: fetts[aä]uren)?|unges[aä]ttigte?\\w*(?: fetts[aä]uren)?|mehrwertige \\w+|st[aä]rke|cholesterin|" +
+            "acides gras (?:mono|poly|trans)\\w*|amidon|cholesterolo?|colesterolo?|monoinsatur\\w+|poliinsatur\\w+|polialcoholes|poliolen|zetmeel|" +
+            "دهون متحوله|الدهون المتحوله|كوليسترول|الكوليسترول|سكريات مضافه|السكريات المضافه|سكر مضاف|دهون (?:احاديه|متعدده)[^\\d]*|كالسيوم|الكالسيوم|حديد|الحديد|بوتاسيوم|البوتاسيوم|فيتامين \\S+" to Field.IGNORE,
+        "saturated fat|(?:of which )?saturate[sd]?(?: fat)?|sat\\.? fat|ges[aäà]t+igt\\w*(?: ?-? ?fett?s[aäà]ur\\w*)?|fetts[aäà]ur\\w*|" +
+            "(?:acides gras )?satur[ée]s|(?:acidi grassi )?satur[io]\\b|(?:[aá]cidos grasos )?saturad[ao]s|verzadigd\\w*(?: vetzuren)?|kwasy \\w*(?: \\w*nasycone)?|doymu[sş] ya[gğ]|" +
+            "(?:ال)?دهون (?:ال)?مشبعه|احماض دهنيه مشبعه" to Field.SAT,
+        "total sugars?|(?:of which )?sugars?|zucker\\b|sucres?\\b|zuccheri|az[uú]cares|suikers?|cukry|[sş]eker(?:ler)?|(?:ال)?سكريات|(?:ال)?سكر" to Field.SUGAR,
+        "total carbohydrates?|carbohydrates?|total carbs?\\.?|carbs?\\b|kohlen?hydrate?|kohle?n?hydr\\w+|glucides|carboidrati|hidratos(?: de carbono)?|carbohidratos|koolhydraten|w[eę]glowodany|karbonhidrat|" +
+            "(?:ال)?كربوهي?درات|(?:ال)?كاربوهيدرات|(?:ال)?نشويات" to Field.CARBS,
+        "dietary fib(?:er|re)|fib(?:er|re)s?(?: alimentaires?| alimentari)?|fibra(?: alimentaria)?|bal+aststof+e?|vezels|b[lł]onnik|\\blif\\b|(?:ال)?الياف(?: (?:ال)?غذائيه)?" to Field.FIBER,
+        "total fat|fat\\b|fett\\b|mati[eè]res grasses|lipides|grass[io]\\b|grasas|vetten|vet\\b|t[lł]uszcz|ya[gğ]\\b|(?:مجموع |اجمالي )?(?:ال)?دهون(?: (?:ال)?كليه)?|(?:ال)?دسم" to Field.FAT,
+        "prot[eé]ine?n?s?|proteine|prote[ií]nas|eiwei\\w*|eiwitten|bia[lł]ko|(?:ال)?بروتينات|(?:ال)?بروتين" to Field.PROTEIN,
+        "sodium|natrium|(?:ال)?صوديوم" to Field.SODIUM,
+        "salt|salz|\\bsel\\b|\\bsale\\b|\\bsal\\b|\\bzout\\b|\\bs[oó]l\\b|\\btuz\\b|(?:ال)?ملح" to Field.SALT,
+        "calories|brennwert|energie\\w*|energy(?: value)?|energia|valeur [eé]nerg[eé]tique|[eé]nergie|valore energetico|valor energ[eé]tico|warto[sś][cć] energetyczna|enerji|" +
+            "(?:ال)?سعرات(?: (?:ال)?حراريه)?|(?:ال)?طاقه|القيمه الحراريه" to Field.KCAL,
+    ).map { Regex(it.first, RegexOption.IGNORE_CASE) to it.second }
 
     private class Value(val number: Double, val unit: String?, val raw: String)
     private val valueRegex = Regex("(\\d+(?:[.,]\\d+)*)\\s*(kcals?|cals?|kj|mg|mcg|µg|g|ml|%)?(?![a-z])")
 
-    fun parse(words: List<OcrWord>, tiltDegrees: Double = 0.0): LabelResult = parseLines(rows(words, tiltDegrees))
+    fun parse(words: List<OcrWord>, tiltDegrees: Double = 0.0): LabelResult {
+        val plain = parseLines(rows(words, tiltDegrees))
+        if (words.none { isArabic(it.text) }) return plain
+        // On an Arabic label the name stands to the right of its number.
+        val rightToLeft = parseLines(rows(words, tiltDegrees, rightToLeft = true))
+        return listOf(plain, rightToLeft).minBy { (if (it.found) 0 else 10) + it.missing.size + it.warnings.size * 0.5 }
+    }
+
+    private fun isArabic(s: String) = s.any { it in '\u0600'..'\u06ff' }
 
     /** Rebuilds the printed rows: text recognisers often return the name and value columns separately. */
-    fun rows(words: List<OcrWord>, tiltDegrees: Double = 0.0): List<String> {
+    fun rows(words: List<OcrWord>, tiltDegrees: Double = 0.0, rightToLeft: Boolean = false): List<String> {
         val a = Math.toRadians(-tiltDegrees)
         val straight = words.filter { it.text.isNotBlank() }.map { w ->
             val x = w.cx * cos(a) - w.cy * sin(a)
             val y = w.cx * sin(a) + w.cy * cos(a)
-            val hw = (w.right - w.left) / 2
-            OcrWord(w.text, x - hw, y - w.height / 2, x + hw, y + w.height / 2)
+            // A phone held sideways gives boxes that are tall instead of wide.
+            val sideways = abs(tiltDegrees) % 180 in 45.0..135.0
+            val hw = (if (sideways) w.height else w.right - w.left) / 2
+            val hh = (if (sideways) w.right - w.left else w.height) / 2
+            OcrWord(w.text, x - hw, y - hh, x + hw, y + hh)
         }.sortedBy { it.cy }
         val rows = mutableListOf<MutableList<OcrWord>>()
         for (w in straight) {
@@ -72,7 +102,11 @@ object LabelParser {
             }
             if (fits) row!!.add(w) else rows.add(mutableListOf(w))
         }
-        return rows.map { r -> r.sortedBy { it.left }.joinToString(" ") { it.text } }
+        return rows.map { r ->
+            if (!rightToLeft) r.sortedBy { it.left }.joinToString(" ") { it.text }
+            // Latin units inside Arabic text still read left to right: turn "g 8" back into "8 g".
+            else r.sortedByDescending { it.right }.joinToString(" ") { it.text }.replace(Regex("(?<![\\w.])(kcal|kj|mg|g)\\s+([\\d٠-٩][\\d٠-٩.,٫]*)", RegexOption.IGNORE_CASE), "$2 $1")
+        }
     }
 
     fun parseLines(lines: List<String>): LabelResult {
@@ -107,23 +141,31 @@ object LabelParser {
         if (nCols >= 2) {
             columns.forEachIndexed { i, c -> if (c == 100 && per100 == null) per100 = column(i) else if (c == 1 && perServing == null) perServing = column(i) }
         } else if (columns.firstOrNull() == 100) per100 = column(0)
+        // Europe must print values per 100 g, so that is the best guess when the header was not read.
+        else if (columns.isEmpty() && clean.none { "calories" in it || "serving" in it }) per100 = column(0)
         else perServing = column(0)
 
         val base = perServing ?: per100
         val missing = buildList {
-            if (Field.KCAL !in got) add("calories")
-            if (Field.PROTEIN !in got) add("protein")
-            if (Field.CARBS !in got) add("carbs")
-            if (Field.FAT !in got) add("fat")
+            if (Field.KCAL !in got) add(t("calories", "السعرات"))
+            if (Field.PROTEIN !in got) add(t("protein", "البروتين"))
+            if (Field.CARBS !in got) add(t("carbs", "الكربوهيدرات"))
+            if (Field.FAT !in got) add(t("fat", "الدهون"))
         }
         if (base == null || missing.size >= 3) return LabelResult(null, null, serving, missing, warnings.distinct())
         if (missing.isEmpty() && mismatch(base) > 0.2 && abs(base.kcal - base.kcalFromMacros) > 25) {
-            warnings += "The calories do not match the protein, carbs and fat. Check the numbers against the label."
+            warnings += t("The calories do not match the protein, carbs and fat. Check the numbers against the label.", "السعرات لا تتوافق مع البروتين والكربوهيدرات والدهون. قارن الأرقام مع الملصق.")
         }
         return LabelResult(perServing, per100, serving, missing, warnings.distinct())
     }
 
-    private fun clean(s: String) = s.lowercase()
+    private fun clean(s: String) = plainArabic(s.lowercase()).replace('ß', 's')
+        // Arabic units after a number.
+        .replace(Regex("(?<=\\d)\\s*(?:كيلو ?كالوري|كالوري|كيلو سعر\\S*|سعر\\S*(?: حراري\\S*)?|ك\\.? ?سعر\\S*)"), " kcal ")
+        .replace(Regex("(?<=\\d)\\s*(?:كيلو ?جول|ك\\.? ?جول|كج)(?!\\p{L})"), " kj ")
+        .replace(Regex("(?<=\\d)\\s*(?:ملليجرام|مليجرام|ملغرام|ملي ?غرام|ملغم|ملجم|ملغ|ملج|مجم|مغ)(?!\\p{L})"), " mg ")
+        .replace(Regex("(?<=\\d)\\s*(?:غرام|جرام|جم|غم|غ|ج)(?!\\p{L})"), " g ")
+        .replace(Regex("(?<=\\d)\\s*(?:ملل|مل)(?!\\p{L})"), " ml ")
         .replace('’', '\'').replace('|', ' ')
         .replace(Regex("(?<![a-z0-9])o\\s*(?=(?:m?g|%)(?![a-z]))"), "0")
         .replace(Regex("(?<=\\d)o(?=\\s*(?:m?g|%|kcal|kj)?(?![a-z]))"), "0")
@@ -132,7 +174,7 @@ object LabelParser {
         .replace(Regex("\\s+"), " ").trim()
 
     private fun isReferenceLine(l: String) =
-        Regex("2[.,]?000|8[.,]?400").containsMatchIn(l) || Regex("daily value \\(|% ?dv|calories a day|reference intake").containsMatchIn(l)
+        Regex("2[., ]?000 ?(?:kcal|calor|cal\\b)|8[., ]?400 ?kj|daily value \\(|% ?dv|calories a day|reference intake (?:of|for)|referenzmenge f|durchschnittlichen erwachsenen|adulte type|قيمه اليوميه").containsMatchIn(l)
 
     private fun segments(line: String): List<Pair<Field, String>> {
         val hits = mutableListOf<Pair<IntRange, Field>>()
@@ -147,20 +189,23 @@ object LabelParser {
         }
     }
 
-    private fun number(s: String): Double? {
+    private fun number(s: String, energy: Boolean = false): Double? {
         val thousands = Regex("[1-9]\\d{0,2}(?:[.,]\\d{3})+")
-        val t = if (thousands.matches(s) && s.contains(',')) s.replace(",", "") else s.replace(',', '.')
+        val t = if (thousands.matches(s) && (energy || s.contains(','))) s.replace(Regex("[.,]"), "") else s.replace(',', '.')
         return t.toDoubleOrNull()
     }
 
     private fun values(segment: String, field: Field): List<Value> {
         // "per 100 g" and "(30 g)" describe an amount of food, not a nutrient.
-        val s = segment.replace(Regex("(?:per|/)\\s*\\d+\\s*(?:g|ml)\\b"), " ")
+        val s = segment.replace(Regex("(?:\\b(?:per|pro|je|par|por|لكل|في)|/)\\s*\\d+\\s*(?:g|ml)\\b"), " ")
         val all = valueRegex.findAll(s).mapNotNull { m ->
-            number(m.groupValues[1])?.let { Value(it, m.groupValues[2].ifEmpty { null }, m.groupValues[1]) }
+            number(m.groupValues[1], field == Field.KCAL)?.let { Value(it, m.groupValues[2].ifEmpty { null }, m.groupValues[1]) }
         }.filter { it.unit != "%" && it.unit != "ml" }.toList()
         return when (field) {
             Field.KCAL -> {
+                // "1604/380 kJ/kcal": two numbers 4.18 apart are kJ and kcal, whatever the units next to them say.
+                val pairs = all.zipWithNext().filter { (a, b) -> b.number >= 5 && a.number / b.number in 4.0..4.4 }.map { Value(it.second.number, "kcal", it.second.raw) }
+                if (pairs.isNotEmpty()) return pairs
                 val kcal = all.filter { it.unit?.contains("cal") == true }
                 kcal.ifEmpty { all.filter { it.unit == null || it.unit == "kj" }.let { v -> if (v.any { it.unit == "kj" }) v.filter { it.unit == "kj" } else v } }
             }
@@ -171,13 +216,17 @@ object LabelParser {
 
     /** 100 for a "per 100 g" column and 1 for a "per serving" column, left to right. */
     private fun columnOrder(lines: List<String>): List<Int> {
-        val hundred = Regex("(?:per|/|je|pour)?\\s*\\b100\\s*(?:g|ml)\\b")
-        val serving = Regex("(?:per|each|/)\\s*(?:\\d+\\s*(?:g|ml)\\s*)?(?:serving|portion|bar|pack|slice|biscuit|piece|bowl|can|bottle|pot)|(?:per|each)\\s*\\(?(?!100\\b)\\d+\\s*(?:g|ml)\\b")
+        val hundred = Regex("\\b100\\s*(?:g|ml)\\b")
+        val unit = "(?:serving|portion|porzione|porci[oó]n|portie|porsiyon|bar|pack|slice|biscuit|piece|bowl|can|bottle|pot|st[uü]ck|riegel|scheibe|becher|packung|glas|keks|beutel|flasche|dose|حصه|الحصه)"
+        val serving = Regex("(?:\\b(?:per|each|pro|je|par|por|لكل)|/)\\s*(?:\\d+\\s*(?:g|ml)\\s*)?(?:1 |une? )?$unit|\\b(?:per|each|pro|je|par|por|لكل)\\s*\\(?(?!100(?!\\d))\\d+\\s*(?:g|ml)\\b|حصه")
         var best = emptyList<Int>()
         for (line in lines) {
             if (Regex("servings? (?:per|size)").containsMatchIn(line)) continue
             val hits = (hundred.findAll(line).map { it.range.first to 100 } + serving.findAll(line).map { it.range.first to 1 })
-                .sortedBy { it.first }.map { it.second }.distinct().toList()
+                .sortedBy { it.first }.map { it.second }.distinct().toList().let { h ->
+                    // "100 g   30 g" as a bare header.
+                    if (h == listOf(100) && segments(line).isEmpty() && Regex("\\b(?!100(?!\\d))\\d{2,3}\\s*(?:g|ml)\\b").containsMatchIn(line)) listOf(100, 1) else h
+                }
             if (hits.size > best.size) best = hits
         }
         if (best.size == 1) {
@@ -192,7 +241,7 @@ object LabelParser {
     private fun servingGrams(lines: List<String>): Double? {
         val grams = Regex("(\\d+(?:[.,]\\d+)?)\\s*(?:g|ml)(?![a-z])")
         for (l in lines) {
-            if (!Regex("serving|portion|per (?:bar|pack|slice|biscuit|piece)").containsMatchIn(l)) continue
+            if (!Regex("serving|portion|porzione|porci[oó]n|حصه|(?:per|pro|je) (?:bar|pack|slice|biscuit|piece|st[uü]ck|riegel|scheibe|becher|glas|keks|beutel|\\d)").containsMatchIn(l)) continue
             grams.findAll(l).mapNotNull { number(it.groupValues[1]) }.firstOrNull { it != 100.0 && it in 1.0..1500.0 }?.let { return it }
             // "(55g)" is often read as "(559)".
             Regex("\\((\\d{2,4})9\\)").find(l)?.let { m -> m.groupValues[1].toDoubleOrNull()?.let { return it } }
@@ -234,7 +283,7 @@ object LabelParser {
         val n = Nutrients(kcal ?: 0.0, protein, carbs, fat, v(Field.FIBER)?.let { options(Field.FIBER).firstOrNull { o -> o <= max(carbs, 50.0) } },
             part(Field.SUGAR, carbs), part(Field.SAT, fat), sodium)
         if (kcal == null) {
-            warnings += "The calories could not be read, so they were worked out from protein, carbs and fat."
+            warnings += t("The calories could not be read, so they were worked out from protein, carbs and fat.", "تعذرت قراءة السعرات، فتم حسابها من البروتين والكربوهيدرات والدهون.")
             return n.copy(kcal = n.kcalFromMacros)
         }
         return n

@@ -4,32 +4,70 @@ import kotlinx.serialization.Serializable
 import kotlin.math.roundToInt
 
 @Serializable
-enum class TrainingGoal(val label: String, val detail: String) {
-    MUSCLE("Build muscle", "Moderate weights, 8 to 12 reps"),
-    STRENGTH("Get stronger", "Heavy main lifts, low reps, long rests"),
-    FAT_LOSS("Burn fat", "Higher reps, short rests and a cardio finish"),
-    ENDURANCE("Improve endurance", "Cardio days mixed with full-body days"),
-    GENERAL("General fitness", "Balanced strength and cardio"),
-    MOBILITY("Mobility", "Stretching and control, easy on the joints"),
+enum class TrainingGoal(private val en: String, private val ar: String, private val enDetail: String, private val arDetail: String) {
+    MUSCLE("Build muscle", "بناء العضلات", "Moderate weights, 8 to 12 reps", "أوزان متوسطة، من 8 إلى 12 تكرارًا"),
+    STRENGTH("Get stronger", "زيادة القوة", "Heavy main lifts, low reps, long rests", "تمارين أساسية ثقيلة، تكرارات قليلة وراحة طويلة"),
+    FAT_LOSS("Burn fat", "حرق الدهون", "Higher reps, short rests and a cardio finish", "تكرارات أكثر، راحة قصيرة وكارديو في النهاية"),
+    ENDURANCE("Endurance", "التحمل", "Cardio days mixed with full-body days", "أيام كارديو مع أيام لكامل الجسم"),
+    GENERAL("General fitness", "لياقة عامة", "Balanced strength and cardio", "توازن بين القوة والكارديو"),
+    MOBILITY("Mobility", "المرونة", "Stretching and control, easy on the joints", "تمدد وتحكم، لطيف على المفاصل"),
+    CUSTOM("My own", "خطتي الخاصة", "Built by you", "من تصميمك");
+
+    val label get() = t(en, ar)
+    val detail get() = t(enDetail, arDetail)
 }
-@Serializable enum class Level(val label: String) { BEGINNER("Beginner"), INTERMEDIATE("Intermediate"), ADVANCED("Advanced") }
-@Serializable enum class Equipment(val label: String) { NONE("No equipment"), DUMBBELLS("Dumbbells"), GYM("Full gym") }
+@Serializable
+enum class Level(private val en: String, private val ar: String) {
+    BEGINNER("Beginner", "مبتدئ"), INTERMEDIATE("Intermediate", "متوسط"), ADVANCED("Advanced", "متقدم");
+
+    val label get() = t(en, ar)
+}
+@Serializable
+enum class Equipment(private val en: String, private val ar: String) {
+    NONE("No equipment", "بدون معدات"), BAR("Pull-up bar", "عارضة"), DUMBBELLS("Dumbbells", "دمبلز"), GYM("Full gym", "نادٍ كامل");
+
+    val label get() = t(en, ar)
+
+    /** Whether someone who has this can do an exercise that needs [other]. */
+    fun covers(other: Equipment) = this == GYM || other == NONE || other == this
+}
 @Serializable enum class Measure { REPS, SECONDS, MINUTES }
-enum class Pattern { SQUAT, HINGE, LUNGE, H_PUSH, V_PUSH, H_PULL, V_PULL, CORE, CALVES, BICEPS, TRICEPS, SHOULDERS, CARDIO, MOBILITY }
+enum class Pattern(private val en: String, private val ar: String) {
+    SQUAT("Squat", "سكوات"), HINGE("Hips and hamstrings", "الورك والخلفية"), LUNGE("Single leg", "ساق واحدة"),
+    H_PUSH("Chest", "الصدر"), V_PUSH("Overhead press", "الضغط العلوي"), H_PULL("Rows", "التجديف"), V_PULL("Pull-ups and pulldowns", "العقلة والسحب"),
+    CORE("Core", "البطن والجذع"), CALVES("Calves", "السمانة"), BICEPS("Biceps", "البايسبس"), TRICEPS("Triceps", "الترايسبس"),
+    SHOULDERS("Shoulders", "الأكتاف"), CARDIO("Cardio", "كارديو"), MOBILITY("Mobility", "المرونة");
+
+    val label get() = t(en, ar)
+}
 
 data class Exercise(
-    val id: String, val name: String, val pattern: Pattern, val equipment: Equipment, val minLevel: Level,
-    val measure: Measure, val muscles: String, val how: String,
-)
+    val id: String, private val en: String, val pattern: Pattern, val equipment: Equipment, val minLevel: Level,
+    val measure: Measure, private val enMuscles: String, private val enHow: String,
+    /** False for skills and specials that a generated plan should not pick by itself. */
+    val auto: Boolean = true,
+) {
+    val name get() = t(en, ExerciseArabic.names[id]?.first ?: en)
+    val how get() = t(enHow, ExerciseArabic.names[id]?.second ?: enHow)
+    val muscles get() = if (Lang.arabic) enMuscles.split(", ").joinToString("، ") { ExerciseArabic.muscles[it] ?: it } else enMuscles
+    fun matches(q: String) = plainArabic("$en ${ExerciseArabic.names[id]?.first} $enMuscles ${pattern.name}".lowercase()).contains(plainArabic(q.trim().lowercase()))
+}
 
 @Serializable
 data class PlannedExercise(val exerciseId: String, val sets: Int, val low: Int, val high: Int, val restSec: Int)
 @Serializable
-data class PlannedDay(val name: String, val exercises: List<PlannedExercise>)
+data class PlannedDay(val name: String, val exercises: List<PlannedExercise>) {
+    val label get() = dayLabel(name)
+}
 @Serializable
 data class TrainingPlan(
     val goal: TrainingGoal, val level: Level, val equipment: Equipment, val minutes: Int, val days: List<PlannedDay>,
-)
+    val id: Long = 0,
+    /** Given by the user. Empty for plans the app built. */
+    val name: String = "",
+) {
+    val label get() = name.ifEmpty { goal.label }
+}
 
 @Serializable
 data class SetLog(val amount: Int, val weightKg: Double = 0.0)
@@ -38,6 +76,7 @@ data class ExerciseLog(val exerciseId: String, val sets: List<SetLog>)
 @Serializable
 data class Workout(val epochDay: Long, val dayName: String, val exercises: List<ExerciseLog>, val durationMin: Int = 0) {
     val volumeKg get() = exercises.sumOf { e -> e.sets.sumOf { it.amount * it.weightKg } }
+    val label get() = dayLabel(dayName)
     val setCount get() = exercises.sumOf { it.sets.size }
 }
 
@@ -93,7 +132,7 @@ object TrainingPlanner {
     }
 
     private fun pick(pt: Pattern, level: Level, eq: Equipment, used: Map<String, Int>, today: List<Exercise>): Exercise? =
-        ExerciseLibrary.all.filter { it.pattern == pt && it.equipment <= eq && it.minLevel <= level && it !in today }
+        ExerciseLibrary.all.filter { it.pattern == pt && it.auto && eq.covers(it.equipment) && it.minLevel <= level && it !in today }
             .minWithOrNull(compareBy({ used[it.id] ?: 0 }, { -it.equipment.ordinal }, { -it.minLevel.ordinal }))
 
     private fun dose(e: Exercise, goal: TrainingGoal, level: Level, main: Boolean, minutes: Int, finisher: Boolean, count: Int): PlannedExercise {
@@ -131,7 +170,7 @@ object Progression {
     /** Reach the top of the range in every set, then add weight and start again at the bottom. */
     fun next(planned: PlannedExercise, exercise: Exercise, history: List<Workout>): NextTarget {
         val last = lastLog(history, planned.exerciseId)
-            ?: return NextTarget(0.0, planned.low, if (exercise.equipment == Equipment.NONE) "First time: stop 2 short of your limit." else "First time: pick a weight you could lift 2 more times.")
+            ?: return NextTarget(0.0, planned.low, if (exercise.equipment <= Equipment.BAR) t("First time: stop 2 short of your limit.", "أول مرة: توقف قبل حدك الأقصى بتكرارين.") else t("First time: pick a weight you could lift 2 more times.", "أول مرة: اختر وزنًا تستطيع رفعه مرتين إضافيتين."))
         val weight = last.sets.maxOf { it.weightKg }
         val atWeight = last.sets.filter { it.weightKg == weight }
         val worst = atWeight.minOf { it.amount }
@@ -140,15 +179,30 @@ object Progression {
         return when {
             full && last.sets.all { it.amount >= planned.high } && weight > 0 -> {
                 val step = if (exercise.pattern in setOf(Pattern.SQUAT, Pattern.HINGE) && exercise.equipment == Equipment.GYM) 5.0 else if (exercise.equipment == Equipment.DUMBBELLS) 2.0 else 2.5
-                NextTarget(weight + step, planned.low, "You hit every set last time. Go up ${fmt(step)} kg.")
+                NextTarget(weight + step, planned.low, t("You hit every set last time. Go up ${fmt(step)} kg.", "أكملت كل المجموعات في المرة السابقة. زد ${fmt(step)} كغ."))
             }
             full && last.sets.all { it.amount >= planned.high } ->
-                NextTarget(0.0, planned.high + if (exercise.measure == Measure.SECONDS) 5 else 1, "You hit every set last time. Add a little more, or go slower.")
+                NextTarget(0.0, planned.high + if (exercise.measure == Measure.SECONDS) 5 else 1, t("You hit every set last time. Add a little more, or go slower.", "أكملت كل المجموعات في المرة السابقة. زد قليلًا أو أبطئ الحركة."))
             weight > 0 && worst < planned.low - 2 ->
-                NextTarget(((weight * 0.9) / 0.5).roundToInt() * 0.5, planned.low, "Last time was too heavy. Drop about 10%.")
-            else -> NextTarget(weight, (worst + 1).coerceIn(planned.low, planned.high), "Beat last time by one or two $unit.")
+                NextTarget(((weight * 0.9) / 0.5).roundToInt() * 0.5, planned.low, t("Last time was too heavy. Drop about 10%.", "كان الوزن ثقيلًا في المرة السابقة. خفّضه نحو 10٪."))
+            else -> NextTarget(weight, (worst + 1).coerceIn(planned.low, planned.high), t("Beat last time by one or two $unit.", "حاول أن تزيد قليلًا عن المرة السابقة."))
         }
     }
 
     private fun fmt(d: Double) = if (d % 1.0 == 0.0) d.toInt().toString() else d.toString()
+}
+
+private val dayNames = mapOf(
+    "Full body" to "كامل الجسم", "Upper body" to "الجزء العلوي", "Lower body" to "الجزء السفلي", "Push" to "الدفع", "Pull" to "السحب", "Legs" to "الأرجل",
+    "Mobility" to "المرونة", "Steady cardio" to "كارديو ثابت", "Intervals" to "فترات متقطعة", "Long cardio" to "كارديو طويل",
+)
+private val letters = mapOf("A" to "أ", "B" to "ب", "C" to "ج")
+
+/** Generated day names are stored in English and shown in the language of the app. Names the user typed stay as they are. */
+fun dayLabel(name: String): String {
+    if (!Lang.arabic) return name
+    WorkoutIdeas.all.firstOrNull { it.en == name }?.let { return it.ar }
+    val base = dayNames.keys.firstOrNull { name == it || name.startsWith("$it ") } ?: return name
+    val rest = name.removePrefix(base).trim()
+    return (dayNames.getValue(base) + " " + (letters[rest] ?: rest)).trim()
 }
