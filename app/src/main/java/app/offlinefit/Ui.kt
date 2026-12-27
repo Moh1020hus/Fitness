@@ -25,6 +25,8 @@ import androidx.compose.material.icons.rounded.Cancel
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -333,11 +335,25 @@ fun TextRow(hint: String, value: String, modifier: Modifier = Modifier, search: 
         if (value.isNotEmpty()) Box(Modifier.size(36.dp).press { onChange("") }.semantics { contentDescription = t("Clear", "مسح") }, Alignment.Center) { Icon(Icons.Rounded.Cancel, null, Modifier.size(18.dp), tint = pal.soft) }
     }
 
+/** A password, shown as dots with an eye to look at it. */
+@Composable
+fun SecretRow(hint: String, value: String, onChange: (String) -> Unit) {
+    var show by remember { mutableStateOf(false) }
+    Row(Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(start = 16.dp, end = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        BasicTextField(
+            value, { onChange(it.take(100)) }, Modifier.weight(1f).semantics { contentDescription = hint }, textStyle = Type.body.copy(color = pal.text), singleLine = true, cursorBrush = SolidColor(pal.accent),
+            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password), visualTransformation = if (show) androidx.compose.ui.text.input.VisualTransformation.None else androidx.compose.ui.text.input.PasswordVisualTransformation(),
+            decorationBox = { inner -> Box(contentAlignment = Alignment.CenterStart) { if (value.isEmpty()) Soft(hint, style = Type.body, maxLines = 1); inner() } },
+        )
+        PlainButton(if (show) Icons.Rounded.VisibilityOff else Icons.Rounded.Visibility, if (show) t("Hide", "إخفاء") else t("Show", "إظهار"), tint = pal.soft, size = 22.dp) { show = !show }
+    }
+}
+
 @Composable
 fun Stepper(value: String, less: String, more: String, onLess: () -> Unit, onMore: () -> Unit) =
     Row(verticalAlignment = Alignment.CenterVertically) {
         RoundButton(Icons.Rounded.Remove, less, onClick = onLess)
-        Text(value, Modifier.widthIn(min = 44.dp), style = Type.head, textAlign = TextAlign.Center, maxLines = 1)
+        if (value.isNotEmpty()) Text(value, Modifier.widthIn(min = 44.dp), style = Type.head, textAlign = TextAlign.Center, maxLines = 1)
         RoundButton(Icons.Rounded.Add, more, onClick = onMore)
     }
 

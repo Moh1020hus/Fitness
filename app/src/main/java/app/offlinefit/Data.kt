@@ -37,6 +37,8 @@ class FitApplication : Application() {
     }
     val store by lazy { Store(filesDir) }
     val steps by lazy { Steps(this) }
+    val shopping: Shopping by lazy { assets.open("shopping.txt").bufferedReader().useLines { Shopping.load(it) } }
+    val backups by lazy { Backups(this) }
 
     override fun onCreate() {
         super.onCreate()
@@ -44,6 +46,7 @@ class FitApplication : Application() {
         Notices.channels(this)
         steps.listen()
         Alarms.plan(this)
+        backups.plan()
     }
 }
 
@@ -99,6 +102,13 @@ sealed interface Screen {
     data object NutritionPage : Screen
     data class NutrientPage(val what: Nutrient) : Screen
     data object EditHome : Screen
+    data object Compare : Screen
+    data object WeekMeals : Screen
+    data object ShoppingPage : Screen
+    data object FastingPage : Screen
+    data object Coach : Screen
+    data object BackupPage : Screen
+    data object LockPage : Screen
     data object StepsPage : Screen
     data object Workouts : Screen
     data object RemindersPage : Screen
@@ -153,7 +163,7 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
         data = change(data)
         Lang.arabic = arabic
         viewModelScope.launch(Dispatchers.IO) {
-            saving.withLock { runCatching { store.save(data) }.onSuccess { if (before.reminders != data.reminders) Alarms.plan(fit); FitWidget.refresh(fit) }.onFailure { message = t("Could not save. Is the phone storage full?", "تعذر الحفظ. هل ذاكرة الهاتف ممتلئة؟") } }
+            saving.withLock { runCatching { store.save(data) }.onSuccess { if (before.reminders != data.reminders || before.fasting != data.fasting) Alarms.plan(fit); FitWidget.refresh(fit) }.onFailure { message = t("Could not save. Is the phone storage full?", "تعذر الحفظ. هل ذاكرة الهاتف ممتلئة؟") } }
         }
     }
 
@@ -165,18 +175,46 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
     fun replace(s: Screen) { stack[stack.lastIndex] = s }
 
     /** The meal one would log at this hour. */
-    fun mealNow(): Meal = Meal.at(minuteNow)
+    fun mealNow(): Meal = mealAt(minuteNow, today)
+    /** While fasting, the hours belong to suhoor, iftar and the evening. */
+    fun mealAt(minute: Int, day: Long) = data.fastDay(day)?.at(minute) ?: Meal.at(minute)
+    fun mealsOn(day: Long) = if (data.fasting?.covers(day) == true) listOf(Meal.BREAKFAST, Meal.DINNER, Meal.SNACK, Meal.LUNCH) else Meal.entries
     private val minuteNow get() = java.time.LocalTime.now().let { it.hour * 60 + it.minute }
     /** The hour that was tapped in the food log, for the next food that is added. */
     var at: Int? = null
     /** Without a chosen time, a meal logged at its usual hour gets the time of now and any other its usual time. */
-    private fun timeFor(meal: Meal, day: Long) = at ?: if (day == today && Meal.at(minuteNow) == meal) minuteNow else meal.usual
+    private fun timeFor(meal: Meal, day: Long) = at ?: if (day == today && mealAt(minuteNow, day) == meal) minuteNow else data.fastDay(day)?.usual(meal) ?: meal.usual
 
     fun suggestions(day: Long): List<MealSuggestion> {
         val p = planOn(day) ?: return emptyList()
         val left = Meal.entries.filter { m -> data.on(day).none { it.meal == m } }
-        return fit.meals.suggest(data, p, day, Meal.entries.associateWith { shuffles[day to it] ?: 0 }, left)
+        // What the week plan says comes first, until something else is asked for.
+        val planned = data.mealWeek?.on(day).orEmpty().filterKeys { it in left && (shuffles[day to it] ?: 0) == 0 }
+        val rest = fit.meals.suggest(data, p, day, Meal.entries.associateWith { shuffles[day to it] ?: 0 }, left - planned.keys, planned = planned.values.map { it.nutrients }.total())
+        return (planned.map { (m, x) -> MealSuggestion(m, x.idea(m), false, true) } + rest).sortedBy { MealPlanner.ORDER.indexOf(it.meal) }
     }
+
+    /** The amount this person usually has, or else a common portion. */
+    fun usual(food: Food, meal: Meal? = null) = Portions.usual(data, food.id, meal) ?: data.history.firstOrNull { it.food.id == food.id }?.grams ?: food.portions.firstOrNull()?.grams ?: 100.0
+
+    var planning by mutableStateOf(false); private set
+    fun planWeek(start: Long, twice: Boolean) = viewModelScope.launch {
+        val d = data; val plans = (start until start + 7).associateWith { planOn(it) ?: return@launch }
+        planning = true
+        val week = withContext(Dispatchers.Default) { WeekPlanner.make(fit.meals, fit.shopping, d, start, 7, twice) { plans.getValue(it) } }
+        update { it.copy(mealWeek = week) }; planning = false
+    }
+    private val turns = HashMap<Pair<Long, Meal>, Int>()
+    fun swapPlanned(day: Long, meal: Meal) {
+        val turn = (turns[day to meal] ?: -1) + 1; turns[day to meal] = turn
+        val week = data.mealWeek ?: return
+        val new = WeekPlanner.swap(fit.meals, data, week, day, meal, turn, planOn(day) ?: return)
+        if (new == null) message = t("The other meals already fill this day", "الوجبات الأخرى تكفي هذا اليوم") else update { it.copy(mealWeek = week.with(day, meal, new)) }
+    }
+    /** What the rest of the planned week needs. */
+    fun toBuy(): List<ToBuy> = data.mealWeek?.let { w -> fit.shopping.list((maxOf(w.start, today)..w.end).flatMap { w.on(it).values }) }.orEmpty()
+
+    fun easyWeek(on: Boolean) = update { it.copy(easyWeek = if (on) today else null) }
 
     fun log(meal: Meal, day: Long, food: Food, grams: Double, source: Source) {
         update { it.withEntry(meal, day, food, grams, source, newId(it)) }
@@ -233,22 +271,34 @@ class FitViewModel(app: Application) : AndroidViewModel(app) {
     val checkDue get() = data.program?.let { it.nextCheck() <= today } == true
 
     fun startWorkout(day: PlannedDay) {
-        if (data.draft == null) update { it.copy(draft = Workout(today, day.name, emptyList(), nowMinute()), draftDay = day) }
+        val easy = Coach.resting(data, today)
+        if (data.draft == null) update { it.copy(draft = Workout(today, day.name, emptyList(), nowMinute(), easy), draftDay = if (easy) Coach.easy(day) else day) }
         open(Screen.WorkoutNow)
     }
 
-    fun export(uri: Uri) = viewModelScope.launch {
-        val json = data.toJson()
-        message = withContext(Dispatchers.IO) {
-            runCatching { fit.contentResolver.openOutputStream(uri, "wt")!!.use { it.write(json.toByteArray()) } }
-        }.fold({ t("Backup saved", "تم حفظ النسخة الاحتياطية") }, { t("Could not write the backup", "تعذر حفظ النسخة الاحتياطية") })
-    }
+    val backups get() = fit.backups
+    /** A backup file that is waiting for its password, and whether the last one was wrong. */
+    var locked by mutableStateOf<Uri?>(null)
+    var wrong by mutableStateOf(false); private set
+    var reading by mutableStateOf(false); private set
 
-    fun import(uri: Uri) = viewModelScope.launch {
-        withContext(Dispatchers.IO) {
-            runCatching { AppData.fromJson(fit.contentResolver.openInputStream(uri)!!.use { it.readBytes().decodeToString() }) }
-        }.fold({ restored -> update { restored }; message = t("Backup restored", "تمت استعادة النسخة الاحتياطية") },
-            { message = t("That file is not an Offline Fit backup", "هذا الملف ليس نسخة احتياطية من Offline Fit") })
+    fun backupInto(folder: Uri) = viewModelScope.launch { runCatching { backups.choose(folder) }.fold({ backupNow() }, { message = t("This folder cannot be used. Choose another one.", "لا يمكن استخدام هذا المجلد. اختر غيره.") }) }
+    fun backupNow() = viewModelScope.launch { message = if (backups.auto(now = true)) t("Backup saved", "تم حفظ النسخة الاحتياطية") else t("Could not write the backup", "تعذر حفظ النسخة الاحتياطية") }
+    fun backupPassword(word: String?) = viewModelScope.launch { backups.password(word); message = if (word == null) t("Password removed", "أُزيلت كلمة المرور") else t("Password saved", "حُفظت كلمة المرور"); if (backups.folder != null) backups.auto(now = true) }
+    fun copyTo(uri: Uri) = viewModelScope.launch { backups.copyTo(data, uri).fold({ message = t("Backup saved", "تم حفظ النسخة الاحتياطية") }, { message = t("Could not write the backup", "تعذر حفظ النسخة الاحتياطية") }) }
+    fun sendCopy(send: (File) -> Unit) = viewModelScope.launch { backups.forSending(data).mapCatching(send).onFailure { message = t("Could not write the backup", "تعذر حفظ النسخة الاحتياطية") } }
+
+    fun restore(uri: Uri, password: String?) = viewModelScope.launch {
+        reading = true; wrong = false
+        backups.read(uri, password).fold({ restored ->
+            // The person is here already, so a lock that comes with the data starts later.
+            Guard.open = true; locked = null; update { restored }; photos.reread(); Alarms.plan(fit); message = t("Backup restored", "تمت استعادة النسخة الاحتياطية")
+        }, { when (it) {
+            is PasswordNeeded -> locked = uri
+            is WrongPassword -> { locked = uri; wrong = true }
+            else -> { locked = null; message = t("That file is not a complete Offline Fit backup", "هذا الملف ليس نسخة احتياطية كاملة من Offline Fit") }
+        } })
+        reading = false
     }
 }
 
@@ -262,7 +312,7 @@ enum class SetupMode { /** A new goal and program */ NEW, /** Only the goal */ G
 
 enum class Side { FRONT, SIDE, BACK; val label get() = when (this) { FRONT -> t("Front", "أمام"); SIDE -> t("Side", "جانب"); BACK -> t("Back", "خلف") } }
 
-/** Progress photos. They stay in the private folder of the app and are in no backup. */
+/** Progress photos. They stay in the private folder of the app and go into its backups. */
 class Photos(private val dir: File) {
     var days by mutableStateOf(list()); private set
     /** Counts up with every change, so that pictures on the screen are read again. */
@@ -274,5 +324,6 @@ class Photos(private val dir: File) {
         part.outputStream().use { photo.compress(Bitmap.CompressFormat.JPEG, 88, it) }
         part.renameTo(file(day, side)); days = list(); changes++
     }
+    fun reread() { days = list(); changes++ }
     fun delete(day: Long, side: Side) { file(day, side).delete(); days = list(); changes++ }
 }

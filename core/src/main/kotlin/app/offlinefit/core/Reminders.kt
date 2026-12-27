@@ -1,6 +1,7 @@
 package app.offlinefit.core
 
 import kotlinx.serialization.Serializable
+import java.time.LocalDate
 import java.time.LocalDateTime
 
 @Serializable
@@ -24,26 +25,39 @@ data class Reminder(val kind: ReminderKind, val on: Boolean, val minute: Int, va
 }
 
 object Reminders {
+    /** Every reminder of one day with its time. While fasting, meals and water move to the hours between sunset and dawn. */
+    fun on(d: AppData, date: LocalDate): List<Pair<Reminder, Int>> {
+        val on = d.reminders.filter { it.on && date.dayOfWeek.value in it.days }
+        val f = d.fasting; val fast = d.fastDay(date.toEpochDay()) ?: return on.flatMap { r -> r.times().map { r to it } }
+        return on.flatMap { r -> when (r.kind) {
+            ReminderKind.BREAKFAST, ReminderKind.LUNCH, ReminderKind.DINNER -> emptyList()
+            ReminderKind.WATER -> (fast.sunset + 45..1410 step 60).toList() + (fast.dawn - 25).coerceAtLeast(0)
+            ReminderKind.TRAINING -> listOf(fast.train(f!!.trainAfter))
+            else -> r.times()
+        }.map { r to it } } + if (f!!.remind) listOf(Reminder(ReminderKind.BREAKFAST, true, 0) to (fast.dawn - f.wake).coerceAtLeast(0), Reminder(ReminderKind.DINNER, true, 0) to fast.sunset) else emptyList()
+    }
+
     /** The next moment at which something is due, strictly after [now]. */
-    fun next(all: List<Reminder>, now: LocalDateTime): LocalDateTime? = (0L..7L).firstNotNullOfOrNull { ahead ->
+    fun next(d: AppData, now: LocalDateTime): LocalDateTime? = (0L..7L).firstNotNullOfOrNull { ahead ->
         val day = now.toLocalDate().plusDays(ahead)
-        all.filter { it.on && day.dayOfWeek.value in it.days }.flatMap { it.times() }.map { day.atStartOfDay().plusMinutes(it.toLong()) }.filter { it > now }.minOrNull()
+        on(d, day).map { (_, m) -> day.atStartOfDay().plusMinutes(m.toLong()) }.filter { it > now }.minOrNull()
     }
 
     /** What is due at this minute and still open: nobody needs a nudge for lunch after logging it. */
     fun due(d: AppData, at: LocalDateTime): List<Reminder> {
         val day = at.toLocalDate().toEpochDay()
         val minute = at.hour * 60 + at.minute
-        return d.reminders.filter { r ->
-            r.on && at.dayOfWeek.value in r.days && r.times().any { minute - it in 0..10 } && when (r.kind) {
+        val fasting = d.fasting?.covers(day) == true
+        return on(d, at.toLocalDate()).filter { (r, time) ->
+            minute - time in 0..10 && when (r.kind) {
                 ReminderKind.BREAKFAST -> d.on(day).none { it.meal == Meal.BREAKFAST }
                 ReminderKind.LUNCH -> d.on(day).none { it.meal == Meal.LUNCH }
-                ReminderKind.DINNER -> d.on(day).none { it.meal == Meal.DINNER }
+                ReminderKind.DINNER -> fasting || d.on(day).none { it.meal == Meal.DINNER }
                 ReminderKind.WATER -> (d.water[day] ?: 0) < d.waterGoal
                 ReminderKind.TRAINING -> d.workouts.none { it.epochDay == day } && d.draft == null
                 ReminderKind.CHECK_IN -> d.program?.let { it.nextCheck() <= day } ?: false
                 ReminderKind.WEIGH_IN -> d.weighIns.none { it.epochDay == day }
             }
-        }
+        }.map { it.first }.distinct()
     }
 }

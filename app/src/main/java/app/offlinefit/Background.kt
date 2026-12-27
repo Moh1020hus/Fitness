@@ -70,7 +70,10 @@ object Notices {
 
     fun remind(c: Context, r: Reminder, d: AppData) {
         val day = LocalDate.now().toEpochDay()
-        val (title, text) = when (r.kind) {
+        val fast = d.fastDay(day)
+        val (title, text) = if (fast != null && r.kind == ReminderKind.BREAKFAST) t("Time for suhoor", "حان وقت السحور") to t("Dawn is at ${clockText(fast.dawn)}. Drink enough water.", "الفجر الساعة ${clockText(fast.dawn)}. اشرب ما يكفي من الماء.")
+        else if (fast != null && r.kind == ReminderKind.DINNER) t("Time for iftar", "حان وقت الإفطار") to t("Start with water and something light.", "ابدأ بالماء وبشيء خفيف.")
+        else when (r.kind) {
             ReminderKind.BREAKFAST, ReminderKind.LUNCH, ReminderKind.DINNER -> r.kind.label to t("Tap to log it or to see a suggestion.", "اضغط لتسجيل الوجبة أو لرؤية اقتراح.")
             ReminderKind.WATER -> t("Time for a glass of water", "حان وقت كوب ماء") to t("${d.water[day] ?: 0} of ${d.waterGoal} ml today", "${d.water[day] ?: 0} من ${d.waterGoal} مل اليوم")
             ReminderKind.TRAINING -> t("Time to train", "حان وقت التدريب") to (d.trainingPlan?.days?.getOrNull(d.nextTrainingDay())?.label ?: t("Tap to see workouts for today.", "اضغط لرؤية تمارين اليوم."))
@@ -121,7 +124,7 @@ object Alarms {
     fun plan(app: FitApplication) = CoroutineScope(Dispatchers.IO).launch {
         runCatching {
             val zone = ZoneId.systemDefault(); val now = LocalDateTime.now()
-            val next = Reminders.next(app.store.load().reminders, now)
+            val next = Reminders.next(app.store.load(), now)
             if (next == null) cancel(app, REMIND) else at(app, REMIND, next.atZone(zone).toInstant().toEpochMilli())
             // Every two hours, and just before midnight so that the steps land on the right day and the widget starts afresh.
             val midnight = now.toLocalDate().plusDays(1).atStartOfDay()

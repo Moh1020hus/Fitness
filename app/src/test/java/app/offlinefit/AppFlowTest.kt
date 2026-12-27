@@ -180,7 +180,7 @@ class AppFlowTest {
     @Test fun newInThisVersion() {
         setUpProfile(); rule.waitForIdle()
         val product = vm.products.find("4008400401621") ?: vm.products.search("skyr", 1).first()
-        show { PackSheet(vm, Screen.Scan(ScanMode.PACK, Meal.SNACK, vm.today), Outcome.Pack("4008400401621", product, usual(product)), {}) {} }
+        show { PackSheet(vm, Screen.Scan(ScanMode.PACK, Meal.SNACK, vm.today), Outcome.Pack("4008400401621", product, vm.usual(product)), {}) {} }
         see(product.name); shot("n01-barcode"); tap("Add"); assertEquals(Source.BARCODE, vm.data.history[0].source); assertEquals(product.id, vm.data.entries.last().foodId)
         show { PackSheet(vm, Screen.Scan(ScanMode.PACK, Meal.SNACK, vm.today), Outcome.Pack("4006381333931", null, 100.0), {}) {} }; see("Not on the list yet"); shot("n02-unknown")
         val saved = mutableListOf<Food>()
@@ -272,4 +272,96 @@ class AppFlowTest {
         val pager = rule.onAllNodes(hasScrollToIndexAction()).onFirst(); for (i in 1..3) { pager.performScrollToIndex(i); shot("ar02-page$i") }
         for ((n, x) in listOf(Screen.Strategy, Screen.Setup(SetupMode.NEW), Screen.ProgramReady(false), Screen.FirstDays, Screen.CheckIn, Screen.GoalPage, Screen.BurnPage, Screen.WeighDays, Screen.Body, Screen.BodyOverview, Screen.BodyFatPage, Screen.Photos, Screen.NutritionPage, Screen.EditHome, Screen.Diary).withIndex()) { go(x); shot("ar${n + 10}") }
     }
+
+    // ---- version 2.3
+    private fun picture(c: Int) = Bitmap.createBitmap(300, 400, Bitmap.Config.ARGB_8888).apply { eraseColor(c) }
+    private fun files() = vm.getApplication<FitApplication>().filesDir
+    private fun addPhotos() = rule.runOnUiThread { for ((d, c) in listOf(60L to 0xFF8899AA, 30L to 0xFF99BBAA, 0L to 0xFFCC8877)) vm.photos.save(vm.today - d, Side.FRONT, picture(c.toInt())); android.graphics.BitmapFactory.decodeFile(vm.photos.file(vm.today, Side.FRONT).path) }
+
+    @Test fun dailyBackupAndRestore() {
+        setUpProfile(); live(10); addPhotos(); go(Screen.BackupPage); shot("n01-backup")
+        val dir = java.nio.file.Files.createTempDirectory("tree").toFile(); File(dir, "holiday.txt").writeText("mine")
+        org.robolectric.Robolectric.buildContentProvider(FolderProvider::class.java).create(android.content.pm.ProviderInfo().apply { authority = "test.docs"; exported = true; grantUriPermissions = true; readPermission = "android.permission.MANAGE_DOCUMENTS"; writePermission = readPermission })
+        FolderProvider.dir = dir
+        val b = vm.backups; val tree = android.provider.DocumentsContract.buildTreeDocumentUri("test.docs", "root:Backups")
+        fun wait(what: () -> Boolean) = rule.waitUntil(30000) { org.robolectric.Shadows.shadowOf(android.os.Looper.getMainLooper()).idle(); what() }
+        fun mine() = dir.list()!!.filter { it.endsWith(".backup") }.sorted()
+        rule.runOnUiThread { vm.backupInto(tree) }; wait { b.last > 0 && !b.busy }; assertFalse(b.failed); assertEquals(1, mine().size); see("Backups"); rule.runOnUiThread { vm.message = null }; shot("n02-backup-on")
+        // Nothing is due right after a backup, three stay, and other files are left alone.
+        kotlinx.coroutines.runBlocking { b.auto() }; assertEquals(1, mine().size)
+        repeat(4) { Thread.sleep(1100); kotlinx.coroutines.runBlocking { assertTrue(b.auto(now = true)) } }; assertEquals(3, mine().size); assertTrue(File(dir, "holiday.txt").exists())
+        tap("Set a password"); type("Password", "kurz"); see("at least 8"); type("Password", "langes Wort"); type("Password again", "langes Wort"); shot("n03-password"); tap("Save"); wait { b.hasPassword }; wait { !b.busy && File(dir, mine().last()).readBytes().decodeToString(0, 6) == "OFFIT1" }
+
+        val saved = vm.data; val file = android.net.Uri.fromFile(File(dir, mine().last()))
+        rule.runOnUiThread { for (d in listOf(60L, 30L, 0L)) vm.photos.delete(vm.today - d, Side.FRONT); vm.photos.save(vm.today - 5, Side.SIDE, picture(1)); vm.update { AppData(profile = it.profile) } }; assertEquals(1, vm.photos.days.size)
+        rule.runOnUiThread { vm.restore(file, null) }; wait { vm.locked != null }; type("Password", "falsch123"); tap("Restore"); wait { vm.wrong && !vm.reading }; shot("n04-restore"); type("Password", "langes Wort"); tap("Restore"); wait { vm.locked == null && !vm.reading }
+        assertEquals(saved.entries, vm.data.entries); assertEquals(4, vm.photos.days.size); assertEquals(0, File(vm.getApplication<FitApplication>().cacheDir, "restore").list()?.size ?: 0)
+        // A folder that is gone is said, and nothing is lost.
+        FolderProvider.dir = File("/nowhere"); kotlinx.coroutines.runBlocking { assertFalse(b.auto(now = true)) }; assertTrue(b.failed); rule.waitForIdle(); see("did not work"); assertEquals(3, mine().size)
+        tap("Remove the password"); wait { !b.hasPassword }; rule.runOnUiThread { b.stop() }
+    }
+
+    @Test fun usualPortionAndWeekPlan() {
+        setUpProfile(); val rice = vm.getApplication<FitApplication>().catalogue.first { it.name == "White rice" }
+        rule.runOnUiThread { for (i in 1..3) vm.log(Meal.LUNCH, vm.today - i, rice, 235.0, Source.SEARCH) }
+        go(Screen.AddFood(Meal.LUNCH, vm.today)); type("Search food", "White rice"); rule.waitUntil(20000) { rule.onAllNodesWithText("White rice").fetchSemanticsNodes().size > 1 }; tap("White rice"); rule.onNode(hasContentDescription("Amount") and hasSetTextAction()).assertTextContains("235"); see("Your usual"); shot("n05-usual")
+        go(Screen.WeekMeals); shot("n06-week-empty"); tap("Plan my week"); rule.waitUntil(10000) { vm.data.mealWeek != null }; shot("n07-week")
+        val lunch = vm.data.mealWeek!!.on(vm.today).getValue(Meal.LUNCH); tap(lunch.label); shot("n08-planned"); tap("Something else"); assertNotEquals(lunch.id, vm.data.mealWeek!!.on(vm.today).getValue(Meal.LUNCH).id)
+        val now = vm.data.mealWeek!!.on(vm.today).getValue(Meal.LUNCH); assertEquals(now.id, vm.suggestions(vm.today).first { it.meal == Meal.LUNCH }.idea.id); tap("I ate this"); assertTrue(vm.data.on(vm.today).any { it.meal == Meal.LUNCH })
+        tap("Shopping list"); shot("n09-shopping"); val first = vm.toBuy().first(); tap(first.label); assertEquals(setOf(first.name), vm.data.mealWeek!!.bought); type("Add something", "Coffee"); touch("Add to the list"); assertEquals(listOf("Coffee"), vm.data.mealWeek!!.extra); shot("n10-shopping-end")
+        rule.runOnUiThread { vm.diary(vm.today) }; rule.waitForIdle(); see("From your week of meals"); shot("n11-diary")
+    }
+
+    @Test fun comparePhotos() {
+        setUpProfile(); live(70); addPhotos(); go(Screen.Photos); Thread.sleep(500); tap("Choose the dates"); Thread.sleep(500); see("60 days between"); shot("n12-compare"); tap("After"); Thread.sleep(500); shot("n13-pick"); touch("Front, ${longDate(vm.today - 30)}"); see("30 days between"); tap("Slider"); Thread.sleep(500); shot("n14-slider")
+    }
+
+    @Test fun coachAndEasyWeek() {
+        setUpProfile(); fun w(day: Long, kg: Double, reps: Int) = Workout(day, "Push", listOf(ExerciseLog("bench", List(3) { SetLog(reps, kg) }), ExerciseLog("back_squat", List(3) { SetLog(12, 80.0) })), 40)
+        rule.runOnUiThread { vm.update { d -> d.copy(trainingPlan = TrainingPlan(TrainingGoal.MUSCLE, Level.BEGINNER, Equipment.GYM, 45, listOf(PlannedDay("Push", listOf(PlannedExercise("bench", 3, 8, 12, 90), PlannedExercise("back_squat", 3, 8, 12, 90))))), workouts = (14 downTo 0).map { w(vm.today - it * 3, 60.0, 9) }) }; vm.tab(Screen.Train) }; rule.waitForIdle()
+        see("Time for an easier week"); shot("n15-train"); tap("Training coach"); see("No progress in three workouts"); shot("n16-coach"); tap("Start an easy week"); assertTrue(Coach.resting(vm.data, vm.today)); touch("Back"); shot("n17-easy"); tap("Start workout")
+        assertEquals(2, vm.data.draftDay!!.exercises[0].sets); see("Easy week: lighter"); shot("n17-workout")
+    }
+
+    @Test fun ramadan() {
+        setUpProfile(); go(Screen.FastingPage); shot("n18-ramadan"); tap("Your city"); shot("n19-city"); tap("Berlin"); tap("Turn on for this Ramadan"); see("Begins in"); shot("n20-ramadan-on")
+        rule.runOnUiThread { vm.update { it.copy(fasting = it.fasting!!.copy(start = vm.today - 3, end = vm.today + 20)) } }; rule.waitForIdle(); touch("Dawn later"); assertEquals(1, vm.data.fasting!!.dawnShift); shot("n21-fasting")
+        rule.runOnUiThread { vm.tab(Screen.Home) }; rule.waitForIdle(); see("Dawn "); shot("n22-home"); rule.runOnUiThread { vm.diary(vm.today) }; rule.waitForIdle(); see("Suhoor"); see("Iftar"); shot("n23-diary")
+        go(Screen.RemindersPage); see("Ramadan times are used")
+    }
+
+    @Test fun lock() {
+        val real = Guard.ask; var finger = true; var asked = 0; Guard.ask = { _, done -> asked++; done(finger) }
+        org.robolectric.Shadows.shadowOf(rule.activity.getSystemService(android.app.KeyguardManager::class.java)).setIsDeviceSecure(true)
+        try {
+            setUpProfile(); live(33); addPhotos(); go(Screen.LockPage); finger = false; tap("Photos and body data"); assertEquals(Lock.OFF, vm.data.lock); finger = true; tap("Photos and body data"); assertEquals(Lock.BODY, vm.data.lock); shot("n24-lock")
+            finger = false; rule.runOnUiThread { Guard.open = false }; go(Screen.Photos); see("Locked"); rule.onNodeWithText("Compare").assertDoesNotExist(); shot("n25-locked"); val n = asked; finger = true; tap("Unlock"); assertTrue(asked > n); see("Compare"); finger = false
+            rule.runOnUiThread { Guard.open = false; vm.tab(Screen.Home) }; rule.waitForIdle(); see("Locked. Tap to show"); go(Screen.WeekMeals); see("Plan seven days")
+            // The whole app: what was open is still there after unlocking.
+            rule.runOnUiThread { Guard.open = true; vm.update { it.copy(lock = Lock.APP) } }; go(Screen.AddFood(Meal.LUNCH, vm.today)); type("Search food", "banana"); finger = false
+            rule.runOnUiThread { Guard.open = false }; rule.waitForIdle(); see("Locked"); rule.onNodeWithContentDescription("Search food").assertDoesNotExist(); finger = true; tap("Unlock"); rule.onNode(hasContentDescription("Search food") and hasSetTextAction()).assertTextContains("banana")
+            // Away for longer than allowed.
+            Guard.leave(); org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(30)); Guard.comeBack(1); assertTrue(Guard.open); Guard.leave(); org.robolectric.shadows.ShadowSystemClock.advanceBy(java.time.Duration.ofSeconds(61)); Guard.comeBack(1); assertFalse(Guard.open)
+        } finally { Guard.ask = real; Guard.open = false }
+    }
+
+    @Test fun arabicNewest() {
+        rule.runOnUiThread { vm.update { it.copy(language = "ar") } }; setUpProfile(); live(70); addPhotos(); rule.runOnUiThread { vm.update { it.copy(fasting = Fasting(start = vm.today - 1, end = vm.today + 20, place = Ramadan.places[0])) }; vm.planWeek(vm.today, true) }; rule.waitUntil(10000) { vm.data.mealWeek != null }
+        for ((n, x) in listOf(Screen.BackupPage, Screen.WeekMeals, Screen.ShoppingPage, Screen.Compare, Screen.FastingPage, Screen.Coach, Screen.LockPage, Screen.Diary, Screen.Me).withIndex()) { go(x); Thread.sleep(400); shot("arn$n") }
+        rule.runOnUiThread { vm.tab(Screen.Home) }; rule.waitForIdle(); shot("arn9")
+    }
+}
+
+/** A folder on the disk behind the interface that Android's folder picker hands out. */
+class FolderProvider : android.provider.DocumentsProvider() {
+    companion object { lateinit var dir: File }
+    override fun onCreate() = true
+    override fun queryRoots(p: Array<String>?) = android.database.MatrixCursor(arrayOf("root_id"))
+    override fun queryDocument(id: String, p: Array<String>?) = android.database.MatrixCursor(arrayOf("document_id"))
+    override fun queryChildDocuments(id: String, p: Array<String>?, sort: String?) = android.database.MatrixCursor(arrayOf("document_id"))
+    override fun isChildDocument(parent: String, id: String) = true
+    override fun openDocument(id: String, mode: String, s: android.os.CancellationSignal?): android.os.ParcelFileDescriptor = android.os.ParcelFileDescriptor.open(File(dir, id), android.os.ParcelFileDescriptor.parseMode(mode))
+    override fun createDocument(parent: String, type: String, name: String): String { if (!File(dir, name).createNewFile()) error("exists"); return name }
+    override fun renameDocument(id: String, name: String): String { File(dir, id).renameTo(File(dir, name)); return name }
+    override fun deleteDocument(id: String) { File(dir, id).delete() }
 }

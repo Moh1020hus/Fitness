@@ -1,0 +1,190 @@
+# What to buy for one gram of a food as it is eaten. Dry and raw weights are usual kitchen values.
+# Things to buy: +name|Arabic|aisle (v vegetables and fruit, p meat, fish and tofu, d milk and eggs, g bread and grains, o other)
++Bananas|موز|v
++Berries, fresh or frozen|توت طازج أو مجمد|v
++Strawberries|فراولة|v
++Apples|تفاح|v
++Oranges|برتقال|v
++Mixed fruit|فواكه مشكلة|v
++Tomatoes|طماطم|v
++Cucumbers|خيار|v
++Bell peppers|فلفل حلو|v
++Radishes|فجل|v
++Mushrooms|فطر|v
++Broccoli|بروكلي|v
++Sweet potatoes|بطاطا حلوة|v
++Potatoes|بطاطس|v
++Lettuce or salad mix|خس أو سلطة مشكلة|v
++Green beans|فاصوليا خضراء|v
++Onions|بصل|v
++Carrots|جزر|v
++Zucchini|كوسا|v
++Eggplant|باذنجان|v
++Red cabbage|ملفوف أحمر|v
++Avocados|أفوكادو|v
++Garlic, lemon and herbs|ثوم وليمون وأعشاب|v
++Molokhia leaves|أوراق ملوخية|v
++Peas, frozen|بازلاء مجمدة|v
++Edamame, frozen|إدامامي مجمد|v
++Chicken breast|صدور دجاج|p
++Chicken, whole or legs|دجاج كامل أو أفخاذ|p
++Salmon fillet|فيليه سلمون|p
++Smoked salmon|سلمون مدخن|p
++White fish fillet|فيليه سمك أبيض|p
++Beef steak|ستيك لحم بقري|p
++Beef for stew|لحم بقري للطبخ|p
++Minced beef|لحم مفروم|p
++Shrimp|روبيان|p
++Tofu|توفو|p
++Milk|حليب|d
++Quark|كوارك|d
++Greek yogurt|زبادي يوناني|d
++Yogurt|زبادي|d
++Eggs|بيض|d
++Butter|زبدة|d
++Labneh|لبنة|d
++Halloumi|حلوم|d
++Hard cheese|جبن صلب|d
++Cottage cheese|جبن قريش|d
++Feta cheese|جبنة فيتا|d
++Oats|شوفان|g
++Muesli|ميوسلي|g
++Whole wheat bread|خبز أسمر|g
++Rye bread|خبز الجاودار|g
++Pita bread|خبز عربي|g
++Bread rolls|خبز صمون|g
++Baguette|باغيت|g
++Tortilla wraps|خبز تورتيلا|g
++Flour|دقيق|g
++White rice|أرز أبيض|g
++Brown rice|أرز بني|g
++Bulgur|برغل|g
++Couscous|كسكس|g
++Freekeh|فريكة|g
++Quinoa|كينوا|g
++Pasta|معكرونة|g
++Rice cakes|كعك الأرز|g
++Popcorn kernels|حبوب الفشار|g
++Lentils, dry|عدس جاف|o
++Fava beans, canned|فول معلب|o
++Chickpeas, canned|حمص معلب|o
++Kidney beans, canned|فاصوليا حمراء معلبة|o
++Tuna, canned|تونة معلبة|o
++Tomatoes, canned|طماطم معلبة|o
++Coconut milk|حليب جوز الهند|o
++Hummus|حمص جاهز|o
++Olives|زيتون|o
++Olive oil|زيت زيتون|o
++Peanut butter|زبدة الفول السوداني|o
++Honey|عسل|o
++Walnuts|جوز|o
++Almonds|لوز|o
++Mixed nuts|مكسرات مشكلة|o
++Pistachios|فستق|o
++Dates|تمر|o
++Protein powder|مسحوق بروتين|o
++Dark chocolate|شوكولاتة داكنة|o
+Oatmeal = Oats 0.17; Milk 0.3
+Muesli with milk = Muesli 0.3; Milk 0.7
+Banana = Bananas 1.5
+Apple = Apples 1.1
+Orange = Oranges 1.35
+Fruit salad = Mixed fruit 1.2
+Blueberries = Berries, fresh or frozen 1
+Raspberries = Berries, fresh or frozen 1
+Strawberries = Strawberries 1.05
+Tomato = Tomatoes 1
+Cucumber = Cucumbers 1
+Carrot = Carrots 1.1
+Bell pepper = Bell peppers 1.2
+Radishes = Radishes 1.1
+Mushrooms = Mushrooms 1.1
+Broccoli = Broccoli 1.2
+Lettuce = Lettuce or salad mix 1.1
+Green beans = Green beans 1.05
+Peas = Peas, frozen 1
+Onion = Onions 1.1
+Zucchini = Zucchini 1.1
+Red cabbage = Red cabbage 1.1
+Avocado = Avocados 1.4
+Edamame = Edamame, frozen 1
+Garden salad = Lettuce or salad mix 0.5; Tomatoes 0.25; Cucumbers 0.25
+Fattoush = Lettuce or salad mix 0.3; Tomatoes 0.25; Cucumbers 0.25; Pita bread 0.1; Olive oil 0.05
+Greek salad = Tomatoes 0.35; Cucumbers 0.3; Feta cheese 0.15; Olives 0.08; Onions 0.07; Olive oil 0.04
+Roasted vegetables = Zucchini 0.45; Bell peppers 0.45; Eggplant 0.4; Olive oil 0.04
+Stir-fried vegetables = Broccoli 0.35; Carrots 0.3; Bell peppers 0.4; Olive oil 0.03
+Vegetable soup = Carrots 0.15; Potatoes 0.15; Onions 0.05; Zucchini 0.1; Tomatoes, canned 0.1
+Potatoes, boiled = Potatoes 1.1
+Baked potato = Potatoes 1.2
+Mashed potatoes = Potatoes 0.9; Milk 0.15; Butter 0.03
+Sweet potato = Sweet potatoes 1.2
+White rice = White rice 0.36
+Brown rice = Brown rice 0.38
+Bulgur = Bulgur 0.36
+Couscous = Couscous 0.4
+Quinoa = Quinoa 0.36
+Lentils = Lentils, dry 0.4
+Chickpeas = Chickpeas, canned 1
+Kidney beans = Kidney beans, canned 1
+Tuna, canned = Tuna, canned 1
+Grilled chicken breast = Chicken breast 1.35
+Roast chicken = Chicken, whole or legs 1.9
+Shish tawook = Chicken breast 1.3; Yogurt 0.1; Garlic, lemon and herbs 0.05
+Chicken curry = Chicken breast 0.55; Coconut milk 0.25; Onions 0.15; Tomatoes, canned 0.15
+Chicken wrap = Tortilla wraps 0.3; Chicken breast 0.45; Lettuce or salad mix 0.2; Yogurt 0.1
+Grilled salmon = Salmon fillet 1.25
+Smoked salmon = Smoked salmon 1
+Grilled fish = White fish fillet 1.25
+Shrimp = Shrimp 1.2
+Steak = Beef steak 1.35
+Kebab skewers = Minced beef 1.25; Onions 0.1; Garlic, lemon and herbs 0.05
+Meatballs = Minced beef 1.1; Onions 0.1; Eggs 0.08
+Beef with broccoli = Beef steak 0.55; Broccoli 0.5
+Goulash = Beef for stew 0.55; Onions 0.25; Bell peppers 0.1; Tomatoes, canned 0.1
+Chili con carne = Minced beef 0.3; Kidney beans, canned 0.3; Tomatoes, canned 0.35; Onions 0.1
+Tajine = Beef for stew 0.4; Carrots 0.25; Zucchini 0.2; Onions 0.15; Tomatoes, canned 0.1
+Kabsa = White rice 0.22; Chicken, whole or legs 0.5; Onions 0.08; Tomatoes, canned 0.1
+Freekeh with chicken = Freekeh 0.22; Chicken, whole or legs 0.55; Onions 0.05
+Stuffed vegetables = Zucchini 0.5; White rice 0.1; Minced beef 0.2; Tomatoes, canned 0.2
+Molokhia = Molokhia leaves 0.35; Garlic, lemon and herbs 0.03; Olive oil 0.03
+Koshari = White rice 0.1; Pasta 0.1; Lentils, dry 0.08; Chickpeas, canned 0.1; Tomatoes, canned 0.2; Onions 0.1
+Lentil soup = Lentils, dry 0.14; Onions 0.08; Carrots 0.1
+Dal = Lentils, dry 0.22; Onions 0.08; Tomatoes, canned 0.1
+Spaghetti bolognese = Pasta 0.22; Minced beef 0.25; Tomatoes, canned 0.3; Onions 0.06
+Spaghetti with tomato sauce = Pasta 0.26; Tomatoes, canned 0.4; Olive oil 0.02
+Ful medames = Fava beans, canned 0.95; Olive oil 0.03; Garlic, lemon and herbs 0.05
+Shakshouka = Eggs 0.45; Tomatoes, canned 0.5; Bell peppers 0.15; Onions 0.1
+Hummus = Hummus 1
+Tofu = Tofu 1
+Boiled egg = Eggs 1.1
+Scrambled eggs = Eggs 1.1; Butter 0.04
+Omelette = Eggs 1.1; Butter 0.04
+Pancakes = Flour 0.35; Milk 0.45; Eggs 0.25
+Avocado toast = Whole wheat bread 0.45; Avocados 0.7
+Whole wheat bread = Whole wheat bread 1
+Rye bread = Rye bread 1
+Pita bread = Pita bread 1
+Bread roll = Bread rolls 1
+Baguette = Baguette 1
+Quark = Quark 1
+Greek yogurt = Greek yogurt 1
+Yogurt = Yogurt 1
+Labneh = Labneh 1
+Halloumi = Halloumi 1
+Hard cheese = Hard cheese 1
+Cottage cheese = Cottage cheese 1
+Feta cheese = Feta cheese 1
+Butter = Butter 1
+Olive oil = Olive oil 1
+Olives = Olives 1
+Honey = Honey 1
+Peanut butter = Peanut butter 1
+Walnuts = Walnuts 1
+Almonds = Almonds 1
+Nuts = Mixed nuts 1
+Pistachios = Pistachios 1.8
+Dates = Dates 1.1
+Protein shake = Protein powder 0.1; Milk 0.9
+Rice cakes = Rice cakes 1
+Popcorn = Popcorn kernels 0.9
+Dark chocolate = Dark chocolate 1

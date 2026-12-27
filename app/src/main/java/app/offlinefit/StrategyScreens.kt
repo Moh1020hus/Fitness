@@ -71,9 +71,9 @@ fun StrategyScreen(vm: FitViewModel) {
             MainButton(t("Set up my program", "إعداد برنامجي")) { vm.open(Screen.Setup(SetupMode.NEW)) }
         }
         d.shownGoal?.let { goal ->
-            FitCard(goal.goal.label, goal.targetKg?.let { t("Target ${it.short()} kg", "الهدف ${it.short()} كغ") }, onOpen = { vm.open(Screen.GoalPage) }) {
+            Private(vm, t("Goal", "الهدف")) { FitCard(goal.goal.label, goal.targetKg?.let { t("Target ${it.short()} kg", "الهدف ${it.short()} كغ") }, onOpen = { vm.open(Screen.GoalPage) }) {
                 GoalBar(vm, goal, WeightTrend.smooth(d.weighIns).lastOrNull()?.kg ?: goal.startKg)
-            }
+            } }
         }
         plan.notes.forEach { Card { Text(it, style = Type.sub, color = pal.orange) } }
         Group {
@@ -84,7 +84,7 @@ fun StrategyScreen(vm: FitViewModel) {
             RowItem(t("New goal", "هدف جديد"), lead = { Badge(Icons.Rounded.Add, pal.accent) }, chevron = true) { vm.open(Screen.Setup(SetupMode.NEW)) }
         }
         val old = d.goals.filter { it.end != null }.reversed()
-        if (old.isNotEmpty()) Group(t("Goal history", "سجل الأهداف")) { old.forEachIndexed { i, o ->
+        if (old.isNotEmpty() && !shut(vm, Lock.BODY)) Group(t("Goal history", "سجل الأهداف")) { old.forEachIndexed { i, o ->
             if (i > 0) Divider()
             RowItem(o.goal.label, sub = t("${shortDate(o.start)} to ${shortDate(o.end!!)}", "${shortDate(o.start)} إلى ${shortDate(o.end!!)}"), value = o.endKg?.let { "${signed(it - o.startKg)} $kg" })
         } }

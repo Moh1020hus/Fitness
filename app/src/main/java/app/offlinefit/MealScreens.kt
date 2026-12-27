@@ -91,15 +91,13 @@ private fun FoodPicker(vm: FitViewModel, close: () -> Unit, onPick: (Food, Doubl
         TextRow(t("Search food", "ابحث عن طعام"), query, search = true) { query = it }
         @Composable fun rows(list: List<Pair<Food, Double>>) = list.forEachIndexed { i, (f, g) -> if (i > 0) Divider(66.dp); RowItem(f.label, sub = densityText(f), lead = { FoodPicture(vm, f.id, f.label, 38.dp) }) { picked = f to g } }
         val mine = vm.data.history.filter { matches(it.food, query) }.take(if (query.isBlank()) 15 else 5)
-        if (mine.isNotEmpty()) Group(t("Your foods", "أطعمتك")) { rows(mine.map { it.food to it.grams }) }
-        if (found.isNotEmpty()) Group(t("Food list", "قائمة الأطعمة")) { rows(found.take(25).map { it to usual(it) }) }
-        if (packed.isNotEmpty()) Group(t("Products", "منتجات")) { rows(packed.map { it to usual(it) }) }
+        if (mine.isNotEmpty()) Group(t("Your foods", "أطعمتك")) { rows(mine.map { it.food to vm.usual(it.food) }) }
+        if (found.isNotEmpty()) Group(t("Food list", "قائمة الأطعمة")) { rows(found.take(25).map { it to vm.usual(it) }) }
+        if (packed.isNotEmpty()) Group(t("Products", "منتجات")) { rows(packed.map { it to vm.usual(it) }) }
         if (mine.isEmpty() && found.isEmpty() && packed.isEmpty()) Empty(Icons.Rounded.Search, t("Search by name", "ابحث بالاسم"), t("Foods and packaged products are both found here.", "تجد هنا الأطعمة والمنتجات المعبأة."))
         Spacer(Modifier.height(300.dp))
     }
 }
-
-fun usual(f: Food) = f.portions.firstOrNull()?.grams ?: 100.0
 
 @Composable
 fun foundFoods(vm: FitViewModel, query: String): List<Food> = produceState(emptyList<Food>(), query, Lang.arabic) { value = if (query.isBlank()) emptyList() else withContext(Dispatchers.Default) { vm.foods.search(query, 50) } }.value
@@ -131,6 +129,7 @@ fun RemindersScreen(vm: FitViewModel) {
             Text(t("Notifications are off for this app", "الإشعارات متوقفة لهذا التطبيق"), style = Type.head)
             CardLink(t("Open phone settings", "فتح إعدادات الهاتف")) { context.startActivity(android.content.Intent(android.provider.Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(android.provider.Settings.EXTRA_APP_PACKAGE, context.packageName)) }
         }
+        if (vm.data.fasting?.covers(vm.today) == true) Group { RowItem(t("Ramadan times are used", "تُستخدم أوقات رمضان"), sub = t("Meals, water and training follow dawn and sunset", "تتبع الوجبات والماء والتدريب الفجر والمغرب"), lead = { Badge(Icons.Rounded.DarkMode, pal.energy, 40.dp) }, chevron = true) { vm.open(Screen.FastingPage) } }
         vm.data.reminders.forEach { r ->
             Group {
                 SwitchRow(r.kind.label, when {

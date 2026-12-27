@@ -75,7 +75,7 @@ data class SetLog(val amount: Int, val weightKg: Double = 0.0)
 @Serializable
 data class ExerciseLog(val exerciseId: String, val sets: List<SetLog>)
 @Serializable
-data class Workout(val epochDay: Long, val dayName: String, val exercises: List<ExerciseLog>, val durationMin: Int = 0) {
+data class Workout(val epochDay: Long, val dayName: String, val exercises: List<ExerciseLog>, val durationMin: Int = 0, /** Part of an easy week, so it says nothing about strength */ val easy: Boolean = false, val effort: Effort? = null) {
     val volumeKg get() = exercises.sumOf { e -> e.sets.sumOf { it.amount * it.weightKg } }
     val label get() = dayLabel(dayName)
     val setCount get() = exercises.sumOf { it.sets.size }
@@ -166,7 +166,7 @@ object Progression {
         if (s.weightKg <= 0 || s.amount !in 1..12) null else if (s.amount == 1) s.weightKg else s.weightKg * (1 + s.amount / 30.0)
 
     fun lastLog(history: List<Workout>, exerciseId: String): ExerciseLog? =
-        history.sortedByDescending { it.epochDay }.firstNotNullOfOrNull { w -> w.exercises.firstOrNull { it.exerciseId == exerciseId && it.sets.isNotEmpty() } }
+        history.filter { !it.easy }.sortedByDescending { it.epochDay }.firstNotNullOfOrNull { w -> w.exercises.firstOrNull { it.exerciseId == exerciseId && it.sets.isNotEmpty() } }
 
     /** Reach the top of the range in every set, then add weight and start again at the bottom. */
     fun next(planned: PlannedExercise, exercise: Exercise, history: List<Workout>): NextTarget {

@@ -18,7 +18,13 @@ An Android app for food, weight and training that works entirely on the phone. I
 - **Rest timer**: starts after each set, keeps running in the notification bar and rings when the screen is off.
 - **Steps and activity**: from the phone's step sensor or a watch through Health Connect. The daily calories can follow them.
 - **Reminders and widget**: meals, water, training and weigh-ins. The home screen widget shows calories and protein left.
-- **Progress**: weight trend, calories per day, workouts, records. Backup to a file.
+- **Progress**: weight trend, calories per day, workouts, records. Two progress photos side by side or under a slider, with the weight on each date.
+- **Usual portions**: every food starts with the amount you usually have of it at that meal.
+- **Week of meals**: seven days that fit the plan and share ingredients, and a shopping list in raw and dry weights (`shopping.txt`).
+- **Training coach**: says when to add weight or reps, notices exercises that are stuck, and plans an easier week after about six hard ones.
+- **Ramadan**: suhoor and iftar instead of breakfast and dinner, with dawn and sunset worked out on the phone. Meals, water and training reminders follow them.
+- **Backup**: once a day into a folder you choose, with progress photos, and copies to send elsewhere. A password encrypts them.
+- **App lock**: fingerprint, face or screen lock for the whole app or only for photos and body data.
 
 ## Build
 
@@ -45,7 +51,9 @@ A release build is signed when `fitKeystore` and `fitKeystorePassword` are set i
 - On 382 test photos the first guess was right for 96% of plain foods and 85% of dishes, and the right food was among the first five for 98 to 99%.
 - Product data comes from volunteers. The app marks values that do not add up, but compare with the package when it matters.
 - The estimate of what you burn needs 3 full days of food and 3 weigh-ins to start and about a month to become reliable. `Expenditure` in `core/.../Program.kt` explains it.
-- Progress photos stay in the app's private folder and are not in the backup file.
+- The daily backup goes to a folder on the phone. If the phone is lost, only a copy that was sent somewhere else helps.
+- The app lock keeps other people who hold the unlocked phone out of the app. It does not encrypt the data on the phone, and a forgotten backup password cannot be recovered.
+- Dawn and sunset are calculated and can differ from a printed timetable by some minutes, so they can be corrected. The first day of Ramadan comes from the Umm al-Qura calendar.
 - Calories burned by steps and workouts are estimates.
 - Some phones stop alarms to save power. On Xiaomi, switch on Autostart and set Battery saver to No restrictions for the app.
 - Arabic labels: names read well. Arabic digits (٠ to ٩) are less reliable than 0 to 9, so check the numbers.

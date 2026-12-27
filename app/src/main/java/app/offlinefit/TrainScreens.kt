@@ -68,9 +68,11 @@ fun TrainScreen(vm: FitViewModel) {
         if (plan != null && plan.days.isNotEmpty()) {
             val next = plan.days[d.nextTrainingDay()]
             if (d.draft == null) Card {
-                Column { Soft(t("Next in your plan", "التالي في خطتك"), style = Type.note.copy(fontWeight = FontWeight.SemiBold)); Text(next.label, style = Type.title); Soft(names(next.exercises)) }
+                Column { Soft(t("Next in your plan", "التالي في خطتك"), style = Type.note.copy(fontWeight = FontWeight.SemiBold)); Text(next.label, style = Type.title); Soft(names(next.exercises)); vm.data.fastDay(vm.today)?.let { f -> val at = f.train(vm.data.fasting!!.trainAfter); Text(t("Ramadan: best at about ${clockText(at)}", "رمضان: الأفضل حوالي ${clockText(at)}"), style = Type.sub, color = pal.accent) } }
                 MainButton(t("Start workout", "ابدأ التمرين"), icon = Icons.Rounded.PlayArrow, enabled = next.exercises.isNotEmpty()) { vm.startWorkout(next) }
             }
+            EasyWeek(vm)
+            CoachCard(vm)
             Group(plan.label, trailing = { LinkButton(t("Edit", "تعديل")) { vm.open(Screen.EditPlan(plan)) } }) {
                 plan.days.forEachIndexed { i, x ->
                     if (i > 0) Divider()
@@ -356,7 +358,7 @@ fun WorkoutScreen(vm: FitViewModel) {
             day.exercises.forEach { x ->
                 val e = ExerciseLibrary[x.exerciseId]
                 if (e != null) key(x.exerciseId) {
-                    val next = remember { Progression.next(x, e, vm.data.workouts) }
+                    val next = remember { Coach.target(x, e, vm.data.workouts, draft.easy) }
                     var kg by rememberSaveable { mutableStateOf(if (next.weightKg > 0) next.weightKg.short() else "") }
                     var amount by rememberSaveable { mutableStateOf(next.amount.toString()) }
                     val sets = draft.exercises.firstOrNull { it.exerciseId == x.exerciseId }?.sets.orEmpty()
@@ -384,6 +386,7 @@ fun WorkoutScreen(vm: FitViewModel) {
                     }
                 }
             }
+            if (draft.exercises.isNotEmpty()) Card { Text(t("How did it feel?", "كيف كان التمرين؟"), style = Type.head); Segments(Effort.entries, draft.effort, { it!!.label }) { f -> vm.update { d -> d.copy(draft = d.draft?.copy(effort = f)) } } }
             LinkButton(t("Discard workout", "إلغاء التمرين"), Modifier.fillMaxWidth(), color = pal.red) { discard = true }
         }
         if (restUntil > now) Row(

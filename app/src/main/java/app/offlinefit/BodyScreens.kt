@@ -311,16 +311,16 @@ fun PhotosScreen(vm: FitViewModel) {
             val with = days.filter { vm.photos.file(it, side).exists() }
             if (days.size > 1) {
                 Segments(Side.entries, side, { it.label }) { side = it }
-                FitCard(t("Compare", "قارن"), if (with.size > 1) t("First and latest", "الأولى والأحدث") else null) {
+                FitCard(t("Compare", "قارن"), if (with.size > 1) t("First and latest", "الأولى والأحدث") else null, onOpen = if (with.size > 1) ({ vm.open(Screen.Compare) }) else null) {
                     if (with.size > 1) Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { listOf(with.last(), with.first()).forEach { day -> Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp)) {
                         Photo(vm, day, side, Modifier.fillMaxWidth().aspectRatio(0.72f)); Text(longDate(day), style = Type.sub)
-                        vm.data.weighIns.minByOrNull { kotlin.math.abs(it.epochDay - day) }?.takeIf { kotlin.math.abs(it.epochDay - day) <= 4 }?.let { Soft("${it.kg.short()} $kg", style = Type.note) }
-                    } } } else Soft(t("Two photos of this side are needed.", "يلزم صورتان من هذه الجهة."))
+                        weightNear(vm.data, day)?.let { Soft("${it.short()} $kg", style = Type.note) }
+                    } }; }.also { CardLink(t("Choose the dates", "اختر التواريخ")) { vm.open(Screen.Compare) } } else Soft(t("Two photos of this side are needed.", "يلزم صورتان من هذه الجهة."))
                 }
             }
             days.forEach { day -> FitCard(dayName(day, vm.today), longDate(day), onOpen = { edit = day }) { Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { Side.entries.forEach { Photo(vm, day, it, Modifier.weight(1f).aspectRatio(0.75f)) } } } }
         }
-        Soft(t("Photos stay inside this app on this phone. They do not appear in the gallery and are not part of the backup file, so they are lost if you remove the app.", "تبقى الصور داخل هذا التطبيق على هذا الهاتف، ولا تظهر في المعرض وليست جزءًا من ملف النسخة الاحتياطية، لذلك تضيع عند حذف التطبيق."), Modifier.padding(horizontal = 8.dp), Type.note)
+        Soft(t("Photos stay inside this app on this phone. They do not appear in the gallery. Backups contain them, so switch on daily backups in your profile.", "تبقى الصور داخل هذا التطبيق على هذا الهاتف، ولا تظهر في المعرض. النسخ الاحتياطية تشملها، ففعّل النسخ اليومي من ملفك الشخصي."), Modifier.padding(horizontal = 8.dp), Type.note)
     }
     edit?.let { PhotoSheet(vm, it) { edit = null } }
 }

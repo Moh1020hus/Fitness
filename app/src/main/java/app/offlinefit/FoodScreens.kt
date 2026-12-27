@@ -106,16 +106,17 @@ fun DiaryScreen(vm: FitViewModel) {
         }
         Segments(listOf(true, false), vm.data.foodByHour, { if (it) t("Hours", "الساعات") else t("Meals", "الوجبات") }) { h -> vm.update { it.copy(foodByHour = h) } }
         if (vm.data.foodByHour) {
-            HourLog(vm, day, entries, { add(Meal.at(it), it) }) { entry = it }
+            HourLog(vm, day, entries, { add(vm.mealAt(it, day), it) }) { entry = it }
             suggestions.firstOrNull { it.meal == vm.mealNow() || day != vm.today }?.let { s -> Group { SuggestionRows(vm, s, day) { idea = s } } }
         } else {
-            for (meal in Meal.entries) {
+            for (meal in vm.mealsOn(day)) {
+                val name = vm.data.mealName(meal, day)
                 val list = entries.filter { it.meal == meal }
                 Group {
                     RowItem(
-                        meal.label, lead = { Badge(mealIcon(meal), mealColor(meal, pal), 40.dp) },
+                        name, lead = { Badge(mealIcon(meal), mealColor(meal, pal), 40.dp) },
                         sub = if (list.isEmpty()) null else "${list.sumOf { it.nutrients.kcal }.roundToInt().grouped()} $kcalUnit",
-                        trail = { RoundButton(Icons.Rounded.Add, t("Add to ${meal.label}", "أضف إلى ${meal.label}")) { add(meal, null) } },
+                        trail = { RoundButton(Icons.Rounded.Add, t("Add to $name", "أضف إلى $name")) { add(meal, null) } },
                     )
                     list.forEach { e ->
                         Divider()
@@ -141,7 +142,7 @@ fun DiaryScreen(vm: FitViewModel) {
 private fun SuggestionRows(vm: FitViewModel, s: MealSuggestion, day: Long, open: () -> Unit) {
     val n = s.idea.nutrients
     Column(Modifier.fillMaxWidth().press(shrink = false, onClick = open).padding(start = 16.dp, end = 16.dp, top = 12.dp)) {
-        Text(if (s.fromHistory) t("Suggestion from your foods", "اقتراح من أطعمتك") else t("Suggestion", "اقتراح"), style = Type.note.copy(fontWeight = FontWeight.SemiBold), color = pal.accent)
+        Text(if (s.planned) t("From your week of meals", "من وجبات أسبوعك") else if (s.fromHistory) t("Suggestion from your foods", "اقتراح من أطعمتك") else t("Suggestion", "اقتراح"), style = Type.note.copy(fontWeight = FontWeight.SemiBold), color = pal.accent)
         Text(s.idea.name, style = Type.head)
         Soft(t("${n.kcal.roundToInt()} kcal, ${n.protein.roundToInt()} g protein", "${n.kcal.roundToInt()} سعرة، ${n.protein.roundToInt()} غ بروتين"))
     }
@@ -172,7 +173,7 @@ fun clockText(minute: Int) = "%02d:%02d".format(Locale.US, minute / 60, minute %
 private fun HourLog(vm: FitViewModel, day: Long, entries: List<FoodEntry>, onAdd: (Int) -> Unit, onOpen: (FoodEntry) -> Unit) {
     val timed = entries.map { it to it.time() }.sortedBy { it.second }
     val now = if (day == vm.today) java.time.LocalTime.now().hour else -1
-    val hours = (minOf(7, timed.firstOrNull()?.let { it.second / 60 } ?: 7, if (now >= 0) now else 7)..maxOf(21, timed.lastOrNull()?.let { it.second / 60 } ?: 21, now)).toList()
+    val hours = (minOf(if (vm.data.fasting?.covers(day) == true) 4 else 7, timed.firstOrNull()?.let { it.second / 60 } ?: 7, if (now >= 0) now else 7)..maxOf(21, timed.lastOrNull()?.let { it.second / 60 } ?: 21, now)).toList()
     Column(Modifier.fillMaxWidth().clip(CardShape).background(pal.card).padding(vertical = 6.dp)) {
         hours.forEach { h ->
             val here = timed.filter { it.second / 60 == h }
@@ -196,12 +197,13 @@ private fun HourLog(vm: FitViewModel, day: Long, entries: List<FoodEntry>, onAdd
 
 @Composable
 private fun IdeaSheet(vm: FitViewModel, s: MealSuggestion, day: Long, close: () -> Unit) = Sheet(close) {
-    Column { Soft(s.meal.label, style = Type.note.copy(fontWeight = FontWeight.SemiBold)); Text(s.idea.name, style = Type.title) }
+    val name = vm.data.mealName(s.meal, day)
+    Column { Soft(name, style = Type.note.copy(fontWeight = FontWeight.SemiBold)); Text(s.idea.name, style = Type.title) }
     NutrientTiles(s.idea.nutrients)
     Group(t("What goes in", "المكونات")) {
         s.idea.items.forEachIndexed { i, x -> if (i > 0) Divider(); RowItem(x.food.label, value = "${x.grams.short()} $gram", lead = { FoodPicture(vm, x.food.id, x.food.label, 34.dp) }) }
     }
-    MainButton(t("Add to ${s.meal.label}", "أضف إلى ${s.meal.label}")) { vm.logIdea(s.meal, day, s.idea); close() }
+    MainButton(t("Add to $name", "أضف إلى $name")) { vm.logIdea(s.meal, day, s.idea); close() }
     Soft(t("Weights are for the food as eaten, cooked where it says so.", "الأوزان للطعام كما يؤكل، أي بعد الطبخ."), Modifier.fillMaxWidth(), Type.note, TextAlign.Center)
 }
 
@@ -276,10 +278,11 @@ private fun Amounts(
         if (unit > 1) NumberRow(t("Servings", "الحصص"), grams) { grams = it } else NumberRow(t("Amount", "الكمية"), grams, gram) { grams = it }
         val medium = food.portions.firstOrNull { it.label == FoodDatabase.MEDIUM }?.grams
         val portions = if (medium != null) listOf(t("Small", "صغيرة") to medium * 0.65, t("Medium", "متوسطة") to medium, t("Large", "كبيرة") to medium * 1.45) else food.portions.map { portionName(it) to it.grams }
-        val all = (portions.take(4) + (t("100 g", "100 غ") to 100.0)).distinctBy { it.second }
-        if (unit == 1.0) Chips(all.map { it.first }, all.filter { kotlin.math.abs(it.second - g) < 0.6 }.map { it.first }.toSet(), Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp)) { name -> grams = all.first { it.first == name }.second.let { if (it > 20) (it / 5).roundToInt() * 5.0 else it }.short() }
+        val own = Portions.usual(vm.data, food.id, meal); val ownName = t("Your usual", "المعتاد")
+        val all = (listOfNotNull(own?.let { ownName to it }) + portions.take(4) + (t("100 g", "100 غ") to 100.0)).distinctBy { it.second }
+        if (unit == 1.0) Chips(all.map { it.first }, all.filter { kotlin.math.abs(it.second - g) < 0.6 }.map { it.first }.toSet(), Modifier.padding(horizontal = 16.dp).padding(bottom = 10.dp)) { name -> grams = all.first { it.first == name }.second.let { if (it > 20 && name != ownName) (it / 5).roundToInt() * 5.0 else it }.short() }
     }
-    if (meal != null) Segments(Meal.entries, at, { it.label }) { at = it }
+    if (meal != null) Segments(vm.mealsOn(vm.day), at, { vm.data.mealName(it, vm.day) }) { at = it }
     time?.invoke()
     MainButton(button, enabled = g > 0) { onDone(g, at); close() }
     extra?.invoke()
@@ -292,7 +295,7 @@ fun AddFoodScreen(vm: FitViewModel, meal: Meal, day: Long) {
     var own by remember { mutableStateOf(false) }
     val results = foundFoods(vm, query); val packed = foundProducts(vm, query)
     val mine = vm.data.history.filter { matches(it.food, query) }
-    Page(meal.label, { vm.back() }, above = t("Add food", "إضافة طعام")) {
+    Page(vm.data.mealName(meal, day), { vm.back() }, above = t("Add food", "إضافة طعام")) {
         TextRow(t("Search food", "ابحث عن طعام"), query, search = true) { query = it }
         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             BigAction(Icons.Rounded.CameraAlt, t("Photo of food", "صورة طعام"), pal.protein, Modifier.weight(1f)) { vm.open(Screen.Scan(ScanMode.FOOD, meal, day)) }
@@ -303,16 +306,17 @@ fun AddFoodScreen(vm: FitViewModel, meal: Meal, day: Long) {
         if (meals.isNotEmpty()) Group(t("My meals", "وجباتي"), trailing = { LinkButton(t("All", "الكل")) { vm.open(Screen.Meals) } }) { meals.take(4).forEachIndexed { i, m -> if (i > 0) Divider(72.dp); MealRow(vm, m, meal, day) { vm.diary(day) } } }
         else if (query.isBlank()) Group { RowItem(t("Make a meal or recipe", "أنشئ وجبة أو وصفة"), sub = t("Put foods together once, add them with one tap", "اجمع الأطعمة مرة واحدة وأضفها بلمسة"), lead = { Badge(Icons.Rounded.RamenDining, pal.energy, 40.dp) }, chevron = true) { vm.day = day; vm.open(newMeal()) } }
         if (mine.isNotEmpty()) Group(if (query.isBlank()) t("Your foods", "أطعمتك") else t("From your foods", "من أطعمتك"), trailing = { if (query.isBlank() && mine.size > 8) LinkButton(t("All", "الكل")) { vm.open(Screen.History) } }) {
-            mine.take(if (query.isBlank()) 8 else 4).forEachIndexed { i, h -> if (i > 0) Divider(72.dp); HistoryRow(vm, h, { vm.log(meal, day, h.food, h.grams, h.source) }) { picked = h.food to h.grams } }
+            mine.take(if (query.isBlank()) 8 else 4).forEachIndexed { i, h -> if (i > 0) Divider(72.dp); HistoryRow(vm, h, { vm.log(meal, day, h.food, h.grams, h.source) }) { picked = h.food to vm.usual(h.food, meal) } }
         }
         if (query.isBlank()) {
+            Group { RowItem(t("Week of meals", "وجبات الأسبوع"), sub = t("Planned for you, with a shopping list", "مخططة لك مع قائمة تسوق"), lead = { Badge(Icons.Rounded.CalendarMonth, pal.steps, 40.dp) }, chevron = true) { vm.open(Screen.WeekMeals) } }
             if (mine.isEmpty()) Empty(Icons.Rounded.History, t("Your foods will show here", "ستظهر أطعمتك هنا"), t("Everything you scan, photograph or add can be added again with one tap.", "كل ما تمسحه أو تصوره أو تضيفه يمكنك إضافته مجددًا بلمسة واحدة."))
         } else {
             if (results.isNotEmpty()) Group(t("Food list", "قائمة الأطعمة")) {
-                results.take(if (packed.isEmpty()) 50 else 12).forEachIndexed { i, f -> if (i > 0) Divider(); RowItem(f.label, sub = densityText(f), chevron = true) { picked = f to usual(f) } }
+                results.take(if (packed.isEmpty()) 50 else 12).forEachIndexed { i, f -> if (i > 0) Divider(); RowItem(f.label, sub = densityText(f), chevron = true) { picked = f to vm.usual(f, meal) } }
             }
             if (packed.isNotEmpty()) Group(t("Products", "منتجات"), t("Product data: Open Food Facts", "بيانات المنتجات: Open Food Facts")) {
-                packed.forEachIndexed { i, f -> if (i > 0) Divider(); RowItem(f.label, sub = densityText(f), chevron = true) { picked = f to usual(f) } }
+                packed.forEachIndexed { i, f -> if (i > 0) Divider(); RowItem(f.label, sub = densityText(f), chevron = true) { picked = f to vm.usual(f, meal) } }
             }
             if (mine.isEmpty() && results.isEmpty() && packed.isEmpty()) Empty(Icons.Rounded.SearchOff, t("Nothing found", "لا نتائج"), t("Try a shorter word, or type the values in.", "جرّب كلمة أقصر أو أدخل القيم يدويًا."))
         }

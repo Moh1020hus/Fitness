@@ -1,8 +1,6 @@
 package app.offlinefit
 
 import androidx.compose.material.icons.automirrored.rounded.DirectionsWalk
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.*
@@ -21,9 +19,6 @@ fun LanguageSwitch(vm: FitViewModel) = Segments(listOf(false, true), Lang.arabic
 fun MeScreen(vm: FitViewModel) {
     val p = vm.data.currentProfile ?: return
     val plan = vm.plan ?: return
-    val save = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("application/json")) { it?.let(vm::export) }
-    val load = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { it?.let(vm::import) }
-    var ask by remember { mutableStateOf(false) }
     Page(t("Profile", "الملف الشخصي"), end = 96.dp) {
         FitCard(t("My plan", "خطتي"), plan.goal.label, onOpen = { if (vm.data.program != null) vm.tab(Screen.Strategy) else vm.open(Screen.EditProfile) }) {
             BigNumber(plan.targetKcal.grouped(), t("kcal a day", "سعرة في اليوم"))
@@ -35,13 +30,13 @@ fun MeScreen(vm: FitViewModel) {
             plan.weeksToTarget?.let { w -> p.targetWeightKg?.let { goal -> Soft(t("About $w weeks to ${goal.short()} kg at this pace.", "حوالي $w أسبوعًا للوصول إلى ${goal.short()} كغ بهذه السرعة.")) } }
             plan.notes.forEach { Text(it, style = Type.sub, color = pal.orange) }
         }
-        Group(t("Your body", "جسمك"), t("Estimates from the Mifflin-St Jeor formula. They are not medical advice.", "تقديرات وفق معادلة ميفلين سانت جيور، وليست نصيحة طبية.")) {
+        Private(vm, t("Your body", "جسمك")) { Group(t("Your body", "جسمك"), t("Estimates from the Mifflin-St Jeor formula. They are not medical advice.", "تقديرات وفق معادلة ميفلين سانت جيور، وليست نصيحة طبية.")) {
             RowItem(t("Weight", "الوزن"), value = "${p.weightKg.short()} ${t("kg", "كغ")}"); Divider()
             RowItem(t("Height", "الطول"), value = "${p.heightCm.short()} ${t("cm", "سم")}"); Divider()
             RowItem(t("Body mass index", "مؤشر كتلة الجسم"), value = plan.bmi.short()); Divider()
             RowItem(t("You burn about", "تحرق حوالي"), value = "${plan.maintenanceKcal.grouped()} $kcalUnit"); Divider()
             RowItem(t("Change my details", "تعديل بياناتي"), color = pal.accent, chevron = true) { vm.open(Screen.EditProfile) }
-        }
+        } }
         Group(t("Follow", "المتابعة")) {
             RowItem(t("Body and measurements", "الجسم والقياسات"), lead = { Badge(Icons.Rounded.Accessibility, pal.energy) }, chevron = true) { vm.open(Screen.Body) }; Divider(64.dp)
             RowItem(t("Nutrition", "التغذية"), lead = { Badge(Icons.Rounded.PieChart, pal.fat) }, chevron = true) { vm.open(Screen.NutritionPage) }; Divider(64.dp)
@@ -52,18 +47,20 @@ fun MeScreen(vm: FitViewModel) {
             RowItem(t("Steps and activity", "الخطوات والنشاط"), value = if (vm.data.followActivity) t("On", "مفعل") else null, lead = { Badge(Icons.AutoMirrored.Rounded.DirectionsWalk, pal.steps) }, chevron = true) { vm.open(Screen.StepsPage) }; Divider(64.dp)
             RowItem(t("Reminders", "التذكيرات"), value = vm.data.reminders.count { it.on }.takeIf { it > 0 }?.toString(), lead = { Badge(Icons.Rounded.Notifications, pal.fat) }, chevron = true) { vm.open(Screen.RemindersPage) }; Divider(64.dp)
             RowItem(t("My meals", "وجباتي"), value = "${vm.data.savedMeals.size}", lead = { Badge(Icons.Rounded.RamenDining, pal.energy) }, chevron = true) { vm.open(Screen.Meals) }; Divider(64.dp)
+            RowItem(t("Week of meals", "وجبات الأسبوع"), lead = { Badge(Icons.Rounded.CalendarMonth, pal.steps) }, chevron = true) { vm.open(Screen.WeekMeals) }; Divider(64.dp)
+            RowItem(t("Training coach", "مدرب التمرين"), lead = { Badge(Icons.Rounded.FitnessCenter, pal.protein) }, chevron = true) { vm.open(Screen.Coach) }; Divider(64.dp)
+            RowItem(t("Ramadan", "رمضان"), value = if (vm.data.fasting?.let { it.on && it.end >= vm.today } == true) t("On", "مفعل") else null, lead = { Badge(Icons.Rounded.DarkMode, pal.carbs) }, chevron = true) { vm.open(Screen.FastingPage) }; Divider(64.dp)
             RowItem(t("Water a day", "الماء يوميًا"), lead = { Badge(Icons.Rounded.WaterDrop, pal.steps) }, trail = { Stepper(litres(vm.data.waterGoal), t("Lower water goal", "هدف ماء أقل"), t("Higher water goal", "هدف ماء أعلى"), { vm.update { it.copy(waterGoal = (it.waterGoal - 250).coerceAtLeast(500)) } }, { vm.update { it.copy(waterGoal = (it.waterGoal + 250).coerceAtMost(6000)) } }) })
         }
         Group("Language / اللغة") { Column(Modifier.padding(12.dp)) { LanguageSwitch(vm) } }
         Group(t("Look", "المظهر")) { Column(Modifier.padding(12.dp)) { Segments(Look.entries, vm.data.look, { when (it) { Look.DARK -> t("Dark", "داكن"); Look.LIGHT -> t("Light", "فاتح"); Look.PHONE -> t("Like the phone", "مثل الهاتف") } }) { l -> vm.update { it.copy(look = l) } } } }
-        Group(t("Your data", "بياناتك"), t("Everything stays on this phone. The app has no internet access. Save a backup before you change phones.", "كل شيء يبقى على هذا الهاتف، ولا يملك التطبيق صلاحية الإنترنت. احفظ نسخة احتياطية قبل تغيير الهاتف.")) {
+        Group(t("Your data", "بياناتك"), t("The app has no internet access. Your data leaves this phone only in a backup that you save or send.", "لا يملك التطبيق صلاحية الإنترنت، ولا تغادر بياناتك الهاتف إلا في نسخة احتياطية تحفظها أو ترسلها.")) {
             RowItem(t("Food history", "سجل الأطعمة"), value = "${vm.data.history.size}", lead = { Badge(Icons.Rounded.History, pal.carbs) }, chevron = true) { vm.open(Screen.History) }; Divider(64.dp)
-            RowItem(t("Save a backup", "حفظ نسخة احتياطية"), lead = { Badge(Icons.Rounded.FileUpload, pal.energy) }) { save.launch("offline-fit-backup.json") }; Divider(64.dp)
-            RowItem(t("Restore a backup", "استعادة نسخة احتياطية"), lead = { Badge(Icons.Rounded.FileDownload, pal.fat) }) { ask = true }
+            RowItem(t("Backup", "النسخ الاحتياطي"), value = if (vm.backups.folder != null) t("Every day", "يوميًا") else t("Off", "متوقف"), lead = { Badge(Icons.Rounded.Backup, pal.energy) }, chevron = true) { vm.open(Screen.BackupPage) }; Divider(64.dp)
+            RowItem(t("App lock", "قفل التطبيق"), value = when (vm.data.lock) { Lock.OFF -> t("Off", "متوقف"); Lock.BODY -> t("Body data", "بيانات الجسم"); Lock.APP -> t("Whole app", "التطبيق كله") }, lead = { Badge(Icons.Rounded.Fingerprint, pal.fat) }, chevron = true) { vm.open(Screen.LockPage) }
         }
         Soft(t("Packaged products: Open Food Facts, Open Database License. Food data: USDA FoodData Central. Photo model: SigLIP 2 by Google. Arabic text: PaddleOCR. All included in the app.", "المنتجات المعبأة: Open Food Facts برخصة ODbL. بيانات الأطعمة: USDA FoodData Central. نموذج الصور: SigLIP 2 من Google. النص العربي: PaddleOCR. كلها داخل التطبيق."), Modifier.fillMaxWidth().padding(horizontal = 16.dp), Type.note, TextAlign.Center)
     }
-    if (ask) Ask(t("Replace everything?", "استبدال كل شيء؟"), t("Restoring a backup replaces what is in the app now.", "استعادة النسخة تستبدل كل ما في التطبيق الآن."), t("Choose file", "اختيار ملف"), { load.launch(arrayOf("application/json", "application/octet-stream", "text/plain")) }) { ask = false }
 }
 
 @Composable
@@ -95,7 +92,7 @@ fun ProfileForm(vm: FitViewModel, first: Boolean) {
             if (!first) vm.back()
         }
     }) {
-        if (first) { Soft(t("A few details and you get a daily calorie and protein target. Everything stays on this phone.", "بضع معلومات وستحصل على هدف يومي للسعرات والبروتين. كل شيء يبقى على هذا الهاتف."), Modifier.padding(horizontal = 4.dp), Type.body); LanguageSwitch(vm) }
+        if (first) { Soft(t("A few details and you get a daily calorie and protein target. Everything stays on this phone.", "بضع معلومات وستحصل على هدف يومي للسعرات والبروتين. كل شيء يبقى على هذا الهاتف."), Modifier.padding(horizontal = 4.dp), Type.body); LanguageSwitch(vm); val restore = restoring(vm, false); LinkButton(t("I have a backup", "لدي نسخة احتياطية"), Modifier.fillMaxWidth()) { restore() } }
         Segments(Sex.entries, sex, { if (it == Sex.MALE) t("Male", "ذكر") else t("Female", "أنثى") }) { sex = it }
         Group(note = if (!ok && (age + height + weight).isNotEmpty()) t("Age 13 to 100, height 120 to 230 cm, weight 30 to 300 kg.", "العمر من 13 إلى 100، الطول من 120 إلى 230 سم، الوزن من 30 إلى 300 كغ.") else null) {
             NumberRow(t("Age", "العمر"), age, t("years", "سنة"), age.isNotEmpty() && (a == null || a !in 13..100), whole = true) { age = it }; Divider()

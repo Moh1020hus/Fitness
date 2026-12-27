@@ -143,7 +143,7 @@ fun ScanScreen(vm: FitViewModel, s: Screen.Scan) {
     suspend fun lookUp(code: String): Outcome.Pack {
         val mine = vm.data.history.firstOrNull { it.food.id == ProductList.idOf(code) }
         val food = mine?.food ?: withContext(Dispatchers.IO) { vm.products.find(code) }
-        return Outcome.Pack(code, food, mine?.grams ?: food?.let(::usual) ?: 100.0)
+        return Outcome.Pack(code, food, food?.let { vm.usual(it, s.meal) } ?: 100.0)
     }
     val barcodes = remember { BarcodeWatcher { code -> haptic.performHapticFeedback(HapticFeedbackType.LongPress); still = camera.view?.bitmap; scope.launch { outcome = lookUp(code) } } }
     val watcher = remember { LabelWatcher({ live = it }) { r -> haptic.performHapticFeedback(HapticFeedbackType.LongPress); still = camera.view?.bitmap; outcome = Outcome.Label(r) } }
@@ -268,7 +268,7 @@ internal fun PackSheet(vm: FitViewModel, s: Screen.Scan, o: Outcome.Pack, again:
 internal fun GuessSheet(vm: FitViewModel, s: Screen.Scan, o: Outcome.Foods, again: () -> Unit) {
     var food by remember { mutableStateOf(o.seen.foods[0].first) }
     LaunchedEffect(food.id) { vm.keepPicture(food.id, o.photo) }
-    val grams = food.portions.firstOrNull()?.grams ?: 150.0
+    val grams = vm.usual(food, s.meal)
     key(food.id) {
         FoodSheet(vm, food, grams, s.meal, t("Add", "أضف"), again, top = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {

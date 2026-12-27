@@ -262,10 +262,10 @@ class NewFeaturesTest {
     }
     @Test fun reminders() {
         fun at(day: Int, h: Int, m: Int = 0) = java.time.LocalDateTime.of(2026, 12, day, h, m) // 28 December 2026 is a Monday
-        assertNull(Reminders.next(Reminder.defaults, at(28, 9)))
+        assertNull(Reminders.next(AppData(reminders = Reminder.defaults), at(28, 9)))
         val on = Reminder.defaults.map { it.copy(on = true) }
-        assertEquals(at(28, 7, 30), Reminders.next(on, at(28, 5))); assertEquals(at(28, 12, 0), Reminders.next(on, at(28, 10))); assertEquals(at(29, 8), Reminders.next(on, at(28, 20)))
-        assertEquals(java.time.LocalDateTime.of(2027, 1, 4, 7, 30), Reminders.next(on.filter { it.kind == ReminderKind.WEIGH_IN }, at(28, 7, 30)))
+        assertEquals(at(28, 7, 30), Reminders.next(AppData(reminders = on), at(28, 5))); assertEquals(at(28, 12, 0), Reminders.next(AppData(reminders = on), at(28, 10))); assertEquals(at(29, 8), Reminders.next(AppData(reminders = on), at(28, 20)))
+        assertEquals(java.time.LocalDateTime.of(2027, 1, 4, 7, 30), Reminders.next(AppData(reminders = on.filter { it.kind == ReminderKind.WEIGH_IN }), at(28, 7, 30)))
         val d = AppData(reminders = on); val day = at(28, 0).toLocalDate().toEpochDay()
         assertEquals(listOf(ReminderKind.TRAINING, ReminderKind.WATER), Reminders.due(d, at(28, 18, 2)).map { it.kind }.sorted().reversed()); assertTrue(Reminders.due(d.copy(water = mapOf(day to 2500), workouts = listOf(workout(day, 30))), at(28, 18)).isEmpty())
     }

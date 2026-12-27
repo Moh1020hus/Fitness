@@ -62,6 +62,15 @@ fun HomeScreen(vm: FitViewModel) {
         d.draft?.let { w ->
             FitCard(t("${w.label} is not finished", "لم تكتمل: ${w.label}"), onOpen = { vm.open(Screen.WorkoutNow) }) { CardLink(t("Continue", "متابعة")) { vm.open(Screen.WorkoutNow) } }
         }
+        FastingCard(vm)
+        val moon = remember(day) { Ramadan.next(day).first }
+        if (d.fasting?.takeIf { it.on && it.end >= day } == null && moon - day <= 14 && shown("ramadan-$moon")) FitCard(if (moon <= day) t("Ramadan is now", "نحن في رمضان") else t("Ramadan is close", "اقترب رمضان"), onHide = { vm.hide("ramadan-$moon") }) {
+            Soft(t("Meals, reminders and training can follow iftar and suhoor.", "يمكن للوجبات والتذكيرات والتدريب أن تتبع الإفطار والسحور."), style = Type.body); CardLink(t("Set it up", "إعداد")) { vm.open(Screen.FastingPage) }
+        }
+        if (vm.backups.failed) FitCard(t("The last backup did not work", "لم تنجح آخر نسخة احتياطية"), onOpen = { vm.open(Screen.BackupPage) }) { CardLink(t("Look at it", "عرض")) { vm.open(Screen.BackupPage) } }
+        else if (vm.backups.folder == null && shown("backup")) FitCard(t("Keep your data safe", "احمِ بياناتك"), onHide = { vm.hide("backup") }) {
+            Soft(t("A daily backup of everything, with your progress photos. It takes a minute to set up.", "نسخة يومية من كل شيء مع صور تقدمك. يستغرق الإعداد دقيقة."), style = Type.body); CardLink(t("Set up backups", "إعداد النسخ")) { vm.open(Screen.BackupPage) }
+        }
         if (vm.checkDue) FitCard(t("Your weekly check-in is ready", "مراجعتك الأسبوعية جاهزة"), onOpen = { vm.open(Screen.CheckIn) }) {
             Soft(t("See how the week went and whether your calories should change.", "اطّلع على نتائج الأسبوع وهل يجب تغيير سعراتك."), style = Type.body); CardLink(t("Start the check-in", "ابدأ المراجعة")) { vm.open(Screen.CheckIn) }
         }
@@ -78,11 +87,11 @@ fun HomeScreen(vm: FitViewModel) {
                 Parts(d, "insights") { when (it) {
                     "i-burn" -> { val line = remember(d, day) { (6 downTo 0).map { x -> WeighIn(day - x, vm.plans.burn(day - x).kcal.toDouble()) } }
                         HalfCard(t("Calories burned", "السعرات المحروقة"), t("Last 7 days", "آخر 7 أيام"), line.last().kg.roundToInt().grouped(), kcalUnit, { vm.open(Screen.BurnPage) }) { Spark(line, 100.0) } }
-                    else -> { val line = WeightTrend.smooth(d.weighIns).filter { w -> w.epochDay > day - 30 }
+                    else -> if (shut(vm, Lock.BODY)) HalfCard(t("Weight trend", "اتجاه الوزن"), t("Locked", "مقفل"), "–", "", { vm.open(Screen.GoalPage) }) { Icon(Icons.Rounded.Lock, null, tint = pal.soft) } else { val line = WeightTrend.smooth(d.weighIns).filter { w -> w.epochDay > day - 30 }
                         HalfCard(t("Weight trend", "اتجاه الوزن"), t("Last 30 days", "آخر 30 يومًا"), (line.lastOrNull()?.kg ?: d.currentProfile!!.weightKg).short(), kg, { vm.open(Screen.GoalPage) }) { if (line.isNotEmpty()) Spark(line) } }
                 } }
             }
-            "body" -> HomeSection(t("Body", "الجسم"), { vm.open(Screen.Body) }) { Parts(d, "body") { if (it == "b-weight") WeightCard(vm) else FatCard(vm) } }
+            "body" -> Private(vm, t("Body", "الجسم")) { HomeSection(t("Body", "الجسم"), { vm.open(Screen.Body) }) { Parts(d, "body") { if (it == "b-weight") WeightCard(vm) else FatCard(vm) } } }
             "habits" -> HomeSection(t("Habits", "العادات"), null) { Parts(d, "habits") {
                 val weigh = it == "h-weigh"; val done = if (weigh) d.weighIns.map { w -> w.epochDay }.toSet() else d.entries.map { e -> e.epochDay }.toSet()
                 HalfCard(if (weigh) t("Weigh-in", "قياس الوزن") else t("Food log", "سجل الطعام"), t("Last 4 weeks", "آخر 4 أسابيع"), "${done.count { x -> x in monday(day)..day }}/7", t("this week", "هذا الأسبوع"), { vm.open(if (weigh) Screen.WeighDays else Screen.FoodDays) }) { FourWeeks(done, day) }
@@ -133,7 +142,7 @@ private fun FoodCard(vm: FitViewModel, plan: WeightPlan, sum: Nutrients) {
     val d = vm.data; val day = vm.today
     val suggestion = remember(d, day, vm.shuffles.toMap(), Lang.arabic) { vm.suggestions(day).let { all -> all.firstOrNull { it.meal == vm.mealNow() } ?: all.firstOrNull() } }
     val eaten = d.on(day)
-    FitCard(t("Food today", "طعام اليوم"), if (eaten.isEmpty()) t("Nothing logged yet", "لم تسجل شيئًا بعد") else Meal.entries.filter { m -> eaten.any { it.meal == m } }.joinToString(sep) { it.label },
+    FitCard(t("Food today", "طعام اليوم"), if (eaten.isEmpty()) t("Nothing logged yet", "لم تسجل شيئًا بعد") else vm.mealsOn(day).filter { m -> eaten.any { it.meal == m } }.joinToString(sep) { d.mealName(it, day) },
         onOpen = { vm.diary(day) }, onAdd = { vm.day = day; vm.open(Screen.AddFood(vm.mealNow(), day)) }, addLabel = t("Add food", "إضافة طعام")) {
         Row(horizontalArrangement = Arrangement.spacedBy(16.dp)) {
             MacroBar(t("Protein", "بروتين"), sum.protein, plan.proteinG, pal.protein, Modifier.weight(1f))
@@ -143,9 +152,10 @@ private fun FoodCard(vm: FitViewModel, plan: WeightPlan, sum: Nutrients) {
         suggestion?.let { s ->
             Divider(0.dp)
             val n = s.idea.nutrients
-            Column { Soft(t("Suggestion for ${s.meal.label.lowercase()}", "اقتراح: ${s.meal.label}"), style = Type.note); Text(s.idea.name, style = Type.head); Soft(t("${n.kcal.roundToInt()} kcal, ${n.protein.roundToInt()} g protein", "${n.kcal.roundToInt()} سعرة، ${n.protein.roundToInt()} غ بروتين")) }
+            Column { Soft(d.mealName(s.meal, day).let { if (s.planned) t("Planned for ${it.lowercase()}", "مخطط: $it") else t("Suggestion for ${it.lowercase()}", "اقتراح: $it") }, style = Type.note); Text(s.idea.name, style = Type.head); Soft(t("${n.kcal.roundToInt()} kcal, ${n.protein.roundToInt()} g protein", "${n.kcal.roundToInt()} سعرة، ${n.protein.roundToInt()} غ بروتين")) }
             Row(horizontalArrangement = Arrangement.spacedBy(26.dp)) {
                 CardLink(t("Add", "أضف")) { vm.logIdea(s.meal, day, s.idea) }
+                CardLink(t("Week plan", "خطة الأسبوع")) { vm.open(Screen.WeekMeals) }
                 CardLink(t("Another", "غيره")) { vm.shuffles[day to s.meal] = (vm.shuffles[day to s.meal] ?: 0) + 1 }
             }
         }
@@ -245,11 +255,12 @@ fun JournalScreen(vm: FitViewModel) {
             Soft(t("Food, workouts and weigh-ins you add show up here.", "ما تضيفه من طعام وتمارين وقياسات وزن يظهر هنا."), Modifier.padding(horizontal = 40.dp), Type.body, TextAlign.Center)
         }
         days.forEach { day ->
+            val hidden = shut(vm, Lock.BODY)
             val events = buildList {
                 d.workouts.filter { it.epochDay == day }.reversed().forEach { w -> add(Happened(Icons.Rounded.FitnessCenter, p.accent, w.label, t("${w.durationMin} min, ${setsText(w.setCount)}", "${w.durationMin} دقيقة، ${w.setCount} مجموعات"), null) { vm.open(Screen.Workouts) }) }
-                d.weighIns.firstOrNull { it.epochDay == day }?.let { w -> add(Happened(Icons.Rounded.MonitorWeight, p.fat, t("Weigh-in", "قياس الوزن"), "${w.kg.short()} ${t("kg", "كغ")}", null) { vm.open(Screen.Weight) }) }
+                d.weighIns.firstOrNull { it.epochDay == day }?.let { w -> add(Happened(Icons.Rounded.MonitorWeight, p.fat, t("Weigh-in", "قياس الوزن"), if (hidden) t("Locked", "مقفل") else "${w.kg.short()} ${t("kg", "كغ")}", null) { vm.open(Screen.Weight) }) }
                 Meal.entries.reversed().forEach { m -> d.entries.filter { it.epochDay == day && it.meal == m }.takeIf { it.isNotEmpty() }?.let { l ->
-                    add(Happened(mealIcon(m), p.energy, m.label, l.joinToString(sep) { it.label }, "${l.sumOf { it.nutrients.kcal }.roundToInt().grouped()} $kcalUnit") { vm.diary(day) })
+                    add(Happened(mealIcon(m), p.energy, d.mealName(m, day), l.joinToString(sep) { it.label }, "${l.sumOf { it.nutrients.kcal }.roundToInt().grouped()} $kcalUnit") { vm.diary(day) })
                 } }
             }
             Group(dayName(day, vm.today).let { if (day >= vm.today - 1) it else "$it$sep${shortDate(day)}" }) {

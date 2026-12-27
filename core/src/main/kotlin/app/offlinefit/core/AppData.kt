@@ -46,6 +46,8 @@ data class SavedMeal(val id: Long, val name: String, val items: List<MealItem>, 
 }
 
 @Serializable enum class Look { DARK, LIGHT, PHONE }
+/** What asks for a fingerprint: nothing, the pages with photos and body numbers, or the whole app. */
+@Serializable enum class Lock { OFF, BODY, APP }
 
 /** Everything the app remembers. It is one file on the phone, which is also the backup format. */
 @Serializable
@@ -80,6 +82,13 @@ data class AppData(
     val look: Look = Look.DARK,
     /** Cards on the home screen that were closed. */
     val hidden: Set<String> = emptySet(),
+    val mealWeek: MealWeek? = null,
+    /** First day of the last easy training week. */
+    val easyWeek: Long? = null,
+    val fasting: Fasting? = null,
+    val lock: Lock = Lock.OFF,
+    /** Minutes away from the app after which it locks again. */
+    val lockAfter: Int = 1,
     /** Order of the home page, by card and page id. Unknown and missing ids are allowed. */
     val homeOrder: List<String> = emptyList(),
     /** The food log runs along the hours of the day; otherwise it is sorted by meals. */

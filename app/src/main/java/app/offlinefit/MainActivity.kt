@@ -1,8 +1,9 @@
 package app.offlinefit
 
 import android.content.Intent
+import android.os.Build
 import android.os.Bundle
-import androidx.activity.ComponentActivity
+import android.view.WindowManager
 import androidx.activity.SystemBarStyle
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.setContent
@@ -41,12 +42,13 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import androidx.lifecycle.viewModelScope
+import app.offlinefit.core.Lock
 import app.offlinefit.core.Look
 import app.offlinefit.core.t
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-class MainActivity : ComponentActivity() {
+class MainActivity : Unlocking() {
     private val vm: FitViewModel by viewModels()
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -56,9 +58,15 @@ class MainActivity : ComponentActivity() {
             val dark = when (vm.data.look) { Look.DARK -> true; Look.LIGHT -> false; Look.PHONE -> isSystemInDarkTheme() }
             // The clock and battery signs follow the look of the app, not of the phone.
             LaunchedEffect(dark) { SystemBarStyle.auto(android.graphics.Color.TRANSPARENT, android.graphics.Color.TRANSPARENT) { dark }.let { enableEdgeToEdge(it, it) } }
-            FitTheme(vm.arabic, dark) { FitApp(vm) }
+            // The list of recent apps must not show what is locked.
+            val hide = vm.data.lock == Lock.APP || vm.data.lock == Lock.BODY && vm.screen.isPrivate
+            LaunchedEffect(hide) { if (Build.VERSION.SDK_INT >= 33) setRecentsScreenshotEnabled(!hide) else if (hide) window.addFlags(WindowManager.LayoutParams.FLAG_SECURE) else window.clearFlags(WindowManager.LayoutParams.FLAG_SECURE) }
+            FitTheme(vm.arabic, dark) { Gate(vm, shut(vm, Lock.APP)) { FitApp(vm) } }
         }
     }
+
+    override fun onStart() { super.onStart(); Guard.comeBack(vm.data.lockAfter) }
+    override fun onStop() { super.onStop(); if (!isChangingConfigurations) Guard.leave() }
 
     override fun onNewIntent(intent: Intent) { super.onNewIntent(intent); go(intent) }
 
@@ -87,7 +95,7 @@ private fun Screens(vm: FitViewModel) {
     BackHandler(vm.stack.size > 1) { vm.back() }
     BackHandler(vm.stack.size == 1 && vm.screen != Screen.Home) { vm.tab(Screen.Home) }
     // Steps from a watch arrive while the app is closed.
-    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.steps.listen(); vm.viewModelScope.launch { vm.steps.sync() } }
+    LifecycleEventEffect(Lifecycle.Event.ON_RESUME) { vm.steps.listen(); vm.viewModelScope.launch { vm.steps.sync() }; vm.viewModelScope.launch { vm.backups.auto() } }
     Column(Modifier.fillMaxSize().background(pal.page)) { Box(Modifier.weight(1f).fillMaxWidth()) {
         val depth = vm.stack.size
         var before by remember { mutableIntStateOf(depth) }
@@ -101,7 +109,7 @@ private fun Screens(vm: FitViewModel) {
                 else if (deeper) (slideIntoContainer(AnimatedContentTransitionScope.SlideDirection.Start, tween(280)) + fadeIn(tween(200))) togetherWith fadeOut(tween(200))
                 else fadeIn(tween(200)) togetherWith (slideOutOfContainer(AnimatedContentTransitionScope.SlideDirection.End, tween(260)) + fadeOut(tween(220)))
             }, label = "screen",
-        ) { s ->
+        ) { s -> val own = shut(vm, Lock.BODY) && s.isPrivate; Gate(vm, own, { vm.back() }) {
             when (s) {
                 Screen.Home -> HomeScreen(vm)
                 Screen.Journal -> JournalScreen(vm)
@@ -140,7 +148,14 @@ private fun Screens(vm: FitViewModel) {
                 Screen.Ideas -> IdeasScreen(vm)
                 is Screen.EditPlan -> EditPlanScreen(vm, s.plan)
                 Screen.WorkoutNow -> WorkoutScreen(vm)
-            }
+                Screen.Compare -> CompareScreen(vm)
+                Screen.WeekMeals -> WeekMealsScreen(vm)
+                Screen.ShoppingPage -> ShoppingScreen(vm)
+                Screen.FastingPage -> FastingScreen(vm)
+                Screen.Coach -> CoachScreen(vm)
+                Screen.BackupPage -> BackupScreen(vm)
+                Screen.LockPage -> LockScreen(vm)
+            }}
         }
         if (vm.stack.size == 1) PlusMenu(vm)
         Notice(vm, Modifier.align(Alignment.BottomCenter))
