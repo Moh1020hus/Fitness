@@ -164,6 +164,18 @@ class AppFlowTest {
         rule.runOnUiThread { vm.update { it.copy(look = Look.DARK) }; rule.activity.setContent { FitTheme(vm.arabic) { Page("", {}) { Explained(ExerciseLibrary["burpee"] ?: ExerciseLibrary["pushup"]!!) } } } }; rule.mainClock.advanceTimeBy(1700); shot("l05-how-to-dark")
     }
 
+    /** The rest timer rings through an alarm, and reminders respect what was logged already. */
+    @Test fun timerAndReminders() {
+        setUpProfile(); rule.waitForIdle()
+        val app = vm.getApplication<FitApplication>()
+        val bar = app.getSystemService(android.app.NotificationManager::class.java)
+        fun titles() = bar.activeNotifications.map { it.notification.extras.getString("android.title") }
+        rule.runOnUiThread { Rest.start(app, 60); Rest.add(app, 15) }; assertEquals(listOf("Rest"), titles()); assertEquals(75, Rest.all)
+        rule.runOnUiThread { Rest.over(app) }; assertEquals(listOf("Rest is over"), titles()); assertEquals(0L, Rest.until)
+        rule.runOnUiThread { Rest.stop(app) }; assertTrue(titles().isEmpty())
+        ReminderKind.entries.forEach { k -> Notices.remind(app, Reminder(k, true, 0), vm.data) }; assertEquals(6, titles().size)
+    }
+
     /** Barcode results, a saved recipe, and steps that change the target. */
     @Test fun newInThisVersion() {
         setUpProfile(); rule.waitForIdle()

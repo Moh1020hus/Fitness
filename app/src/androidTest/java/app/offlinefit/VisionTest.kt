@@ -35,7 +35,7 @@ class VisionTest {
     @Test fun findsArabicLabelWithArabicDigits() { val r = read("label_ar_digits.jpg"); assertTrue(r.found); assertEquals(380.0, r.per100!!.kcal, 1.0) }
 
     /** From the picture of a package to the product on the list. */
-    @Test fun findsProductByBarcode() = runBlocking {
+    @Test fun findsProductByBarcode(): Unit = runBlocking {
         val start = System.currentTimeMillis()
         val code = BarcodeReader.read(InputImage.fromBitmap(image("barcode.jpg"), 0))
         assertEquals("4008400401621", code)

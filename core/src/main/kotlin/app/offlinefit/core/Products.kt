@@ -48,23 +48,26 @@ class ProductList(file: ByteBuffer) {
         val words = fold(query).split(' ').filter { it.isNotEmpty() }
         if (words.sumOf { it.length } < 3) return emptyList()
         val asked = words.joinToString(" ") // a product called just like its brand tells nobody what it is
-        val found = mutableListOf<Pair<Int, String>>()
-        for (i in 0 until blocks) {
-            if (stop()) return emptyList()
+        // All processor cores look at once, because there are tens of megabytes to go through.
+        val found = (0 until blocks).toList().parallelStream().map { i ->
+            val here = mutableListOf<Pair<Int, String>>()
+            if (stop()) return@map here
             val all = block(i)
             // Most blocks do not have the words at all.
             val folded = fold(all)
-            if (words.any { it !in folded }) continue
+            if (words.any { it !in folded }) return@map here
             for (line in all.lineSequence()) {
                 val a = line.indexOf('\t'); val b = line.indexOf('\t', a + 1); val c = line.indexOf('\t', b + 1); val d = line.indexOf('\t', c + 1)
                 val text = fold(line.substring(a + 1, d))
                 if (words.all { text.contains(it) }) {
                     val name = fold(line.substring(a + 1, b))
                     val starts = words.count { w -> Regex("(^| )${Regex.escape(w)}").containsMatchIn(text) }
-                    found += (text.length + (if (name != asked) 0 else if (text == name || fold(line.substring(b + 1, c)) == name) 60 else -40) - starts * 25 + (if (line.endsWith("d")) 60 else 0)) to line
+                    here += (text.length + (if (name != asked) 0 else if (text == name || fold(line.substring(b + 1, c)) == name) 60 else -40) - starts * 25 + (if (line.endsWith("d")) 60 else 0)) to line
                 }
             }
-        }
+            here
+        }.toList().flatten()
+        if (stop()) return emptyList()
         return found.sortedBy { it.first }.map { food(it.second) }.distinctBy { fold(it.name) }.take(limit)
     }
 
