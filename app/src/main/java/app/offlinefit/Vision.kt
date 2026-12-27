@@ -65,7 +65,10 @@ private object Models {
     }
 
     fun open(context: Context, name: String): OrtSession =
-        env.createSession(map(context, name), OrtSession.SessionOptions().apply { setIntraOpNumThreads(4) })
+        env.createSession(map(context, name), OrtSession.SessionOptions().apply {
+            setIntraOpNumThreads(4)
+            addConfigEntry("session.intra_op.allow_spinning", "0") // waiting threads sleep, which leaves room for the camera
+        })
 }
 
 /** Runs a model that takes one picture-shaped tensor and gives one back. */

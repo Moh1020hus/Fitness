@@ -215,3 +215,22 @@ class IdeasTest {
         assertEquals(listOf(b), d.withActivePlan(a).otherPlans)
     }
 }
+
+/** Words and boxes that ML Kit returned on Android for the label pictures of the app tests. */
+class RealReadingTest {
+    private fun parse(name: String, off: Double = 0.0): LabelResult {
+        val rows = javaClass.getResource("/$name.tsv")!!.readText().lines().filter { it.isNotBlank() }.map { it.split('\t') }
+        // The app takes the middle of the angles that ML Kit reports.
+        val angles = rows.filter { it[5].length > 3 }.map { it[0].toDouble() }.sorted()
+        val r = LabelParser.parse(rows.map { OcrWord(it[5], it[1].toDouble(), it[2].toDouble(), it[3].toDouble(), it[4].toDouble()) }, angles[angles.size / 2] + off)
+        println("$name $off $r"); return r
+    }
+    private fun check(n: Nutrients?, vararg want: Double) = assertEquals(want.toList(), n?.let { listOf(it.kcal, it.protein, it.carbs, it.fat, it.satFat, it.sugar) })
+    @Test fun germanLabels() {
+        for (n in listOf("label_de", "label_de_dim", "label_de_sideways")) for (off in listOf(-2.0, 0.0, 2.0)) {
+            val r = parse(n, off)
+            check(r.per100, 539.0, 6.3, 57.5, 30.9, 10.6, 56.3); check(r.perServing, 162.0, 1.9, 17.3, 9.3, 3.2, 16.9); assertTrue(r.solid)
+        }
+    }
+    @Test fun usLabel() { val r = parse("label_us"); check(r.perServing, 230.0, 3.0, 37.0, 8.0, 1.0, 12.0); assertTrue(r.solid) }
+}

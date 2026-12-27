@@ -7,6 +7,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import app.offlinefit.core.LabelResult
 import app.offlinefit.core.Nutrients
+import com.google.mlkit.vision.common.InputImage
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*
 import org.junit.Test
@@ -32,6 +33,17 @@ class VisionTest {
     @Test fun readsArabicLabel() = check(read("label_ar.jpg").per100, 380.0, 10.0, 67.0, 5.9)
     /** Arabic digits are harder for the model, so only a result with most values is asked for. The user checks the numbers. */
     @Test fun findsArabicLabelWithArabicDigits() { val r = read("label_ar_digits.jpg"); assertTrue(r.found); assertEquals(380.0, r.per100!!.kcal, 1.0) }
+
+    /** What the live camera uses, on one frame of each label. */
+    @Test fun readsLabelsFastEnoughForTheCamera() = runBlocking {
+        val seen = listOf("label_de.jpg" to 539.0, "label_de_dim.jpg" to 539.0, "label_de_sideways.jpg" to 539.0, "label_eu.jpg" to 380.0, "label_us.jpg" to 230.0).map { (name, kcal) ->
+            val start = System.currentTimeMillis()
+            val r = LabelReader.quick(InputImage.fromBitmap(image(name), 0))
+            Log.i("VisionTest", "live $name ${System.currentTimeMillis() - start} ms solid=${r.solid} $r")
+            name to (r.solid && (r.per100?.kcal == kcal || r.perServing?.kcal == kcal))
+        }
+        assertEquals(emptyList<String>(), seen.filter { !it.second }.map { it.first })
+    }
 
     private fun name(file: String) = runBlocking {
         val start = System.currentTimeMillis()

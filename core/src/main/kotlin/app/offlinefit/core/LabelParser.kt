@@ -2,6 +2,7 @@ package app.offlinefit.core
 
 import kotlin.math.abs
 import kotlin.math.cos
+import kotlin.math.exp
 import kotlin.math.max
 import kotlin.math.min
 import kotlin.math.sin
@@ -70,11 +71,37 @@ object LabelParser {
     private val valueRegex = Regex("(\\d+(?:[.,]\\d+)*)\\s*(kcals?|cals?|kj|mg|mcg|µg|g|ml|%)?(?![a-z])")
 
     fun parse(words: List<OcrWord>, tiltDegrees: Double = 0.0): LabelResult {
-        val plain = parseLines(rows(words, tiltDegrees))
+        val tilt = straighten(words, tiltDegrees)
+        val plain = parseLines(rows(words, tilt))
         if (words.none { isArabic(it.text) }) return plain
         // On an Arabic label the name stands to the right of its number.
-        val rightToLeft = parseLines(rows(words, tiltDegrees, rightToLeft = true))
+        val rightToLeft = parseLines(rows(words, tilt, rightToLeft = true))
         return listOf(plain, rightToLeft).minBy { (if (it.found) 0 else 10) + it.missing.size + it.warnings.size * 0.5 }
+    }
+
+    /**
+     * The tilt at which the words line up best in rows, near the one that the text reader reports. A table is wide and its
+     * rows are close together, so even one degree of error moves a number to the next row.
+     */
+    private fun straighten(words: List<OcrWord>, reported: Double): Double {
+        val sideways = abs(reported) % 180 in 45.0..135.0
+        val w = words.filter { it.text.any(Char::isLetterOrDigit) }.take(250)
+        if (w.size < 4) return reported
+        val cx = DoubleArray(w.size) { (w[it].left + w[it].right) / 2 }
+        val cy = DoubleArray(w.size) { (w[it].top + w[it].bottom) / 2 }
+        val heights = w.map { if (sideways) it.right - it.left else it.bottom - it.top }.sorted()
+        val near = heights[heights.size / 2] * 0.25
+        fun score(tilt: Double): Double {
+            val a = Math.toRadians(-tilt)
+            val y = DoubleArray(w.size) { cx[it] * sin(a) + cy[it] * cos(a) }.also { it.sort() }
+            var sum = 0.0
+            for (i in y.indices) {
+                var j = i + 1
+                while (j < y.size && y[j] - y[i] < near * 3) { val d = (y[j] - y[i]) / near; sum += exp(-d * d); j++ }
+            }
+            return sum
+        }
+        return (-20..20).map { reported + it * 0.25 }.maxByOrNull { score(it) - abs(it - reported) * 1e-3 } ?: reported
     }
 
     private fun isArabic(s: String) = s.any { it in '\u0600'..'\u06ff' }
@@ -128,6 +155,8 @@ object LabelParser {
                     val next = values(clean[i + 1], field).filter { it.unit?.startsWith("k") == true && it.unit != "kj" }
                     if (next.isNotEmpty() && segments(clean[i + 1]).none { it.first != Field.KCAL }) values = next
                 }
+                // "57,5 g  17,3 g" is often read as "57,5 9 17,3 9". A bare 9 after a bare number is that g.
+                if (field != Field.KCAL && values.size > max(1, nCols)) values = values.filterIndexed { k, v -> !(k > 0 && v.raw == "9" && v.unit == null && values[k - 1].unit == null) }
                 if (values.isNotEmpty()) got[field] = values
             }
         }
