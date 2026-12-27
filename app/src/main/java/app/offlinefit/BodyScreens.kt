@@ -289,8 +289,9 @@ private fun YearDots(vm: FitViewModel, days: Set<Long>) {
 @Composable
 fun Photo(vm: FitViewModel, day: Long, side: Side, modifier: Modifier, onTap: (() -> Unit)? = null) {
     val file = vm.photos.file(day, side)
-    val time = file.lastModified()
-    val picture by produceState<ImageBitmap?>(null, file.path, time) { value = if (time == 0L) null else withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = 2 })?.asImageBitmap() }.getOrNull() } }
+    val change = vm.photos.changes
+    val time = remember(file.path, change) { file.lastModified() }
+    val picture by produceState<ImageBitmap?>(null, file.path, time, change) { value = if (time == 0L) null else withContext(Dispatchers.IO) { runCatching { BitmapFactory.decodeFile(file.path, BitmapFactory.Options().apply { inSampleSize = 2 })?.asImageBitmap() }.getOrNull() } }
     Box(modifier.then(if (onTap != null) Modifier.press(onClick = onTap) else Modifier).clip(RoundedCornerShape(8.dp)).background(pal.fill).semantics(true) { contentDescription = side.label + sep + longDate(day) }, Alignment.Center) {
         val p = picture
         if (p != null) Image(p, null, Modifier.fillMaxSize(), contentScale = ContentScale.Crop) else Icon(if (onTap != null) Icons.Rounded.AddAPhoto else Icons.Rounded.Person, null, Modifier.size(26.dp), tint = pal.soft)
@@ -339,7 +340,7 @@ private fun PhotoSheet(vm: FitViewModel, start: Long, close: () -> Unit) = Sheet
     val gallery = rememberLauncherForActivityResult(ActivityResultContracts.PickVisualMedia()) { uri -> val s = side; if (uri != null && s != null) keep(uri, s) }
     fun shoot() { runCatching { camera.launch(address) }.onFailure { vm.message = t("No camera app found", "لم يُعثر على تطبيق كاميرا") } }
     val ask = rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { ok -> if (ok) shoot() else vm.message = t("Allow the camera in the phone settings", "اسمح بالكاميرا في إعدادات الهاتف") }
-    vm.photos.days // Redraws when a photo was added
+    vm.photos.changes // Redraws when a photo was added
     Text(t("Progress photos", "صور التقدم"), style = Type.title)
     Group { RowItem(t("Day", "اليوم"), value = if (day == vm.today) t("Today", "اليوم") else longDate(day), chevron = true) { pickDay(context, day, vm.today) { day = it; side = null } } }
     Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) { Side.entries.forEach { s -> Column(Modifier.weight(1f), Arrangement.spacedBy(6.dp), Alignment.CenterHorizontally) {

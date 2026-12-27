@@ -265,12 +265,14 @@ enum class Side { FRONT, SIDE, BACK; val label get() = when (this) { FRONT -> t(
 /** Progress photos. They stay in the private folder of the app and are in no backup. */
 class Photos(private val dir: File) {
     var days by mutableStateOf(list()); private set
+    /** Counts up with every change, so that pictures on the screen are read again. */
+    var changes by mutableStateOf(0); private set
     fun file(day: Long, side: Side) = File(dir, "$day-${side.name}.jpg")
     private fun list() = dir.list().orEmpty().mapNotNull { it.substringBefore('-').toLongOrNull() }.distinct().sortedDescending()
     fun save(day: Long, side: Side, photo: Bitmap) {
         dir.mkdirs(); val part = File(dir, "new.part")
         part.outputStream().use { photo.compress(Bitmap.CompressFormat.JPEG, 88, it) }
-        part.renameTo(file(day, side)); days = list()
+        part.renameTo(file(day, side)); days = list(); changes++
     }
-    fun delete(day: Long, side: Side) { file(day, side).delete(); days = list() }
+    fun delete(day: Long, side: Side) { file(day, side).delete(); days = list(); changes++ }
 }

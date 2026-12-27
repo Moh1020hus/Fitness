@@ -233,7 +233,7 @@ class AppFlowTest {
     @Test fun homeAndBody() {
         setUpProfile(); live(33); shot("h01-home")
         val pager = rule.onAllNodes(hasScrollToIndexAction()).onFirst()
-        for (i in 1..3) { pager.performScrollToIndex(i); shot("h0${i + 1}-page") }
+        for (i in 1..3) { pager.performTouchInput { swipeLeft() }; rule.onNodeWithContentDescription("Page ${i + 1} of 4").assertExists(); shot("h0${i + 1}-page") }
         rule.onNodeWithText("INSIGHTS").performScrollTo(); shot("h05-insights"); rule.onNodeWithText("HABITS").performScrollTo(); shot("h06-habits"); rule.onAllNodesWithText("Change this page").onLast().performScrollTo(); shot("h06-end")
         touch("Change this page"); touch("Down: Food today"); assertEquals("insights", vm.data.homeOrder.first()); touch("Down: Rings"); touch("Up: Rings")
         rule.onNode(hasContentDescription("Water") and isToggleable()).performScrollTo().performClick(); tap("Weight trend"); assertEquals(setOf("water", "i-trend"), vm.data.hidden); shot("h07-edit"); touch("Back"); rule.onNodeWithText("Water").assertDoesNotExist()
@@ -246,7 +246,7 @@ class AppFlowTest {
         rule.runOnUiThread { vm.photos.save(vm.today - 30, Side.FRONT, picture(0xFF8899AA.toInt())); vm.photos.save(vm.today, Side.FRONT, picture(0xFF99BBAA.toInt())) 
             // The simulated Android stops if a picture is first read on another thread than this one.
             android.graphics.BitmapFactory.decodeFile(vm.photos.file(vm.today, Side.FRONT).path) }
-        go(Screen.Photos); rule.waitForIdle(); Thread.sleep(500); shot("b08-photos"); touch("Add photos"); touch("Side, ${longDate(vm.today)}"); shot("b09-photo-sheet"); touch("Front, ${longDate(vm.today)}"); tap("Remove this photo"); assertEquals(listOf(vm.today - 30), vm.photos.days)
+        go(Screen.Photos); rule.waitForIdle(); Thread.sleep(500); shot("b08-photos"); touch("Add photos"); touch("Side, ${longDate(vm.today)}"); rule.runOnUiThread { vm.photos.save(vm.today, Side.SIDE, picture(0xFFCC8877.toInt())) }; rule.waitForIdle(); Thread.sleep(500); shot("b09-photo-sheet"); tap("Remove this photo"); touch("Front, ${longDate(vm.today)}"); tap("Remove this photo"); assertEquals(listOf(vm.today - 30), vm.photos.days)
         go(Screen.Weight); shot("b10-weight")
     }
 
